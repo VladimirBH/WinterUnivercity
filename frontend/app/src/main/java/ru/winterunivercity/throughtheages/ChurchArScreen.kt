@@ -1,5 +1,8 @@
 package ru.winterunivercity.throughtheages
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -36,9 +39,12 @@ internal fun ChurchArScreen(
     onWithoutCamera: () -> Unit,
 ) {
     var status by remember(model) { mutableStateOf("Загружаем 3D-модель…") }
+    var local by rememberSaveable(model.asset) { mutableStateOf(model.localPlacement || !BuildConfig.GEOSPATIAL_CONFIGURED) }
     Column(Modifier.fillMaxSize().background(Night)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            ChurchArScene(model, onStatus = { status = it })
+            if (model.useMarker) {
+                MarkerArScene(model, onStatus = { status = it })
+            } else key(model, local) { ChurchArScene(model, local, onFallback = { local = true }, onStatus = { status = it }) }
             CameraHeaderShade()
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 25.dp)) {
                 GuideHeader(title, onBack, dark = true)
@@ -53,13 +59,14 @@ internal fun ChurchArScreen(
         ) {
             Text("Размещение храма", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 29.sp)
             Text(status, color = NightText, fontSize = 14.sp, lineHeight = 20.sp)
+            if (!model.useMarker && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
             GuideAction("Смотреть без камеры", onWithoutCamera, ActionStyle.DARK_OUTLINE)
         }
     }
 }
 
 @Composable
-private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
+private fun ChurchArScene(model: ChurchModel, local: Boolean, onFallback: () -> Unit, onStatus: (String) -> Unit) {
     val engine = rememberEngine()
     val loader = rememberModelLoader(engine)
     val loaded by produceState<Result<ModelInstance>?>(null, loader, model.asset) {
@@ -76,15 +83,19 @@ private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
     var sessionError by remember(model) { mutableStateOf<Exception?>(null) }
     var anchor by remember(model) { mutableStateOf<Anchor?>(null) }
     val site = model.site ?: return
+    val context = LocalContext.current
+    val positioning = remember(site, local) { if (local) LocalPlacement(context, site) else null }
+    LifecycleResumeEffect(positioning) {
+        positioning?.start()
+        onPauseOrDispose { positioning?.stop() }
+    }
     var pending by remember { mutableStateOf<ResolveAnchorOnTerrainFuture?>(null) }
-    var failure by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("Определяем местоположение…") }
     var visible by remember { mutableStateOf(false) }
     val status = when {
         loaded?.isFailure == true -> "Не удалось загрузить модель."
         instance == null -> "Загружаем реконструкцию…"
-        sessionError != null -> "Геопространственный AR недоступен на устройстве."
-        failure != null -> failure!!
+        sessionError != null -> "Не удалось запустить камеру ARCore (${sessionError?.javaClass?.simpleName}). Проверьте разрешение камеры и обновление сервисов Google Play для AR."
         else -> message
     }
     SideEffect { onStatus(status) }
@@ -102,17 +113,34 @@ private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
         modelLoader = loader,
         planeRenderer = false,
         planeFindingMode = Config.PlaneFindingMode.DISABLED,
-        geospatialMode = Config.GeospatialMode.ENABLED,
+        geospatialMode = if (local) Config.GeospatialMode.DISABLED else Config.GeospatialMode.ENABLED,
         sceneUnderstanding = SceneUnderstanding(occlusion = !overlayBuilding, planeVisualization = false),
         depthMode = if (overlayBuilding) Config.DepthMode.DISABLED else Config.DepthMode.AUTOMATIC,
-        onSessionFailed = { sessionError = it },
+        onSessionFailed = {
+            Log.w("ChurchAr", "AR session failed (local=$local)", it)
+            if (local) sessionError = it else onFallback()
+        },
         onSessionPaused = { visible = false },
         onSessionUpdated = update@{ session, frame ->
-            if (failure != null) return@update
             visible = false
+            if (positioning != null) {
+                if (frame.camera.trackingState != TrackingState.TRACKING) {
+                    message = "Локальная привязка · Плавно перемещайте камеру."
+                    return@update
+                }
+                if (anchor == null) {
+                    val pose = positioning.pose(frame.camera.pose)
+                    if (pose != null) {
+                        try { anchor = session.createAnchor(pose) } catch (_: NotTrackingException) { return@update }
+                    }
+                }
+                visible = anchor?.trackingState == TrackingState.TRACKING
+                message = if (visible) "Спутники и компас · Приблизительное положение · ${model.label}" else positioning.status
+                return@update
+            }
             val earth = session.earth
             if (earth == null || earth.earthState != Earth.EarthState.ENABLED) {
-                message = "Геолокализация недоступна. Проверьте сеть и настройку ARCore API."
+                onFallback()
                 return@update
             }
             if (earth.trackingState != TrackingState.TRACKING || frame.camera.trackingState != TrackingState.TRACKING) {
@@ -138,7 +166,7 @@ private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
                     message = "Определяем высоту поверхности…"
                     if (request.state != FutureState.DONE) return@update
                     if (request.resultTerrainAnchorState != Anchor.TerrainAnchorState.SUCCESS) {
-                        failure = "Не удалось определить поверхность в этой точке. Попробуйте открыть AR позже."
+                        onFallback()
                         return@update
                     }
                     anchor = request.resultAnchor
@@ -155,7 +183,7 @@ private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
                 message = "Восстанавливаем геопространственную привязку…"
             } catch (error: RuntimeException) {
                 Log.w("ChurchAr", "Terrain anchor resolution failed", error)
-                failure = "Не удалось привязать модель к местности."
+                onFallback()
             }
         },
     ) {

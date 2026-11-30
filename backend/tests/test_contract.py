@@ -73,11 +73,20 @@ class CatalogDatabaseTest(unittest.TestCase):
                 site.update(display="nearbyPreview")
             self.assertFalse(store.ar_guide(database, monument)["arAvailable"])
 
-    def test_offline_catalog_contains_only_the_lazarus_marker(self):
+    def test_offline_catalog_contains_both_monuments_and_their_documents(self):
         catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
-        marker, = catalog["map"]["markers"]
-        self.assertEqual(marker["id"], LAZARUS)
-        self.assertEqual((marker["latitude"], marker["longitude"]), GEOGRAPHIC_COORDINATES[LAZARUS])
+        with store.open_database(DATABASE) as database:
+            guide = store.guide_map(database)
+            self.assertEqual({marker["id"] for marker in guide["markers"]}, MONUMENTS)
+            self.assertEqual(catalog[f"{API}/map"], json.loads(json.dumps(guide)))
+            for marker in guide["markers"]:
+                with self.subTest(monument=marker["id"]):
+                    row = store.monument_row(database, marker["id"])
+                    card = store.monument_card(database, row)
+                    self.assertEqual(catalog[marker["card"]], card)
+                    self.assertEqual(catalog[card["comparison"]], store.comparison(database, row))
+                    self.assertEqual(catalog[card["source"]], store.monument_sources(database, row["id"])[0])
+                    self.assertEqual(catalog[card["ar"]], store.ar_guide(database, row))
 
 
 class CatalogStartupTest(unittest.IsolatedAsyncioTestCase):
