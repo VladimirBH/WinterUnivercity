@@ -7,9 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -189,10 +189,11 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
 
 @Composable
 private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
-    val pager = rememberPagerState { map.markers.size }
-    val selected = map.markers.getOrNull(pager.currentPage)
     val geocodedMarkers = map.markers.filter { it.latitude != null && it.longitude != null }
     var showSchematic by rememberSaveable { mutableStateOf(false) }
+    var selectedPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = map.markers.firstOrNull { it.card == selectedPath }
+    val selectMonument: (String) -> Unit = { selectedPath = it }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().background(Paper).padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
@@ -201,14 +202,6 @@ private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(map.title, color = Ink, fontSize = 33.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
                 Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 16.sp)
-            }
-            if (selected != null) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black)
-                        .semantics { contentDescription = "Открыть памятник" }
-                        .clickable(role = Role.Button) { onOpen(selected.card) },
-                    contentAlignment = Alignment.Center,
-                ) { GuideGlyph(Glyph.BRAND, Color.White, Modifier.size(24.dp)) }
             }
         }
         if (geocodedMarkers.isNotEmpty()) {
@@ -219,13 +212,18 @@ private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
         }
         val mapModifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
         if (showSchematic || geocodedMarkers.isEmpty()) {
-            NeighborhoodMap(map, mapModifier, onOpen)
+            NeighborhoodMap(map, mapModifier, selectMonument)
         } else {
-            CityMap(geocodedMarkers, mapModifier, onOpen)
+            LocatedCityMap(geocodedMarkers, mapModifier, selectMonument)
         }
-        HorizontalPager(state = pager, key = { map.markers[it].card }) { index ->
-            val marker = map.markers[index]
-            MonumentCard(marker, index + 1, map.markers.size) { onOpen(marker.card) }
+        if (selected != null) {
+            key(selectedPath) {
+                val pager = rememberPagerState(initialPage = map.markers.indexOf(selected)) { map.markers.size }
+                HorizontalPager(state = pager, key = { map.markers[it].card }) { page ->
+                    val marker = map.markers[page]
+                    MonumentCard(marker, onClose = { selectedPath = null }, onOpen = { onOpen(marker.card) })
+                }
+            }
         }
     }
 }
@@ -264,26 +262,33 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
             GuideGlyph(Glyph.COMPASS, Color(0xFF315547), Modifier.size(22.dp))
         }
         for (marker in map.markers) {
-            Box(
-                Modifier.offset(maxWidth * marker.position.x - 25.dp, maxHeight * marker.position.y - 62.dp)
-                    .size(50.dp, 62.dp).semantics { contentDescription = marker.title }
+            Column(
+                Modifier.offset(maxWidth * marker.position.x - 75.dp, maxHeight * marker.position.y - 62.dp)
+                    .width(150.dp).semantics { contentDescription = marker.title }
                     .clickable(role = Role.Button) { onMonumentClick(marker.card) },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    scale(size.width / 50f, size.height / 62f, Offset.Zero) {
-                        val pin = Path().apply {
-                            moveTo(25f, 61f)
-                            cubicTo(17f, 50f, 2f, 37f, 2f, 25f)
-                            cubicTo(2f, 12f, 12f, 1f, 25f, 1f)
-                            cubicTo(38f, 1f, 48f, 12f, 48f, 25f)
-                            cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
-                            close()
+                Box(Modifier.size(50.dp, 62.dp)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        scale(size.width / 50f, size.height / 62f, Offset.Zero) {
+                            val pin = Path().apply {
+                                moveTo(25f, 61f)
+                                cubicTo(17f, 50f, 2f, 37f, 2f, 25f)
+                                cubicTo(2f, 12f, 12f, 1f, 25f, 1f)
+                                cubicTo(38f, 1f, 48f, 12f, 48f, 25f)
+                                cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
+                                close()
+                            }
+                            drawPath(pin, Color.Black)
+                            drawPath(pin, Card, style = Stroke(width = 2.5f))
                         }
-                        drawPath(pin, Color.Black)
-                        drawPath(pin, Card, style = Stroke(width = 2.5f))
                     }
+                    GuideGlyph(Glyph.CHURCH, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
                 }
-                GuideGlyph(Glyph.CHURCH, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
+                Text(
+                    marker.mapLabel, color = Ink, fontSize = 12.sp,
+                    modifier = Modifier.background(Card, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
         }
         map.routePoints.firstOrNull()?.let { start ->
@@ -313,12 +318,11 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
 }
 
 @Composable
-private fun MonumentCard(marker: Marker, page: Int, total: Int, onOpen: () -> Unit) {
+private fun MonumentCard(marker: Marker, onClose: () -> Unit, onOpen: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Park)
         .clip(RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp)).background(Card)
         .padding(start = 20.dp, end = 20.dp, top = 11.dp, bottom = 17.dp)) {
-        if (total > 1) Text("$page / $total", Modifier.align(Alignment.CenterHorizontally), color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(10.dp))
+        TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text("Свернуть") }
         Row(verticalAlignment = Alignment.Top) {
             CatalogPhoto(marker.thumbnail, Modifier.size(77.dp).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.padding(start = 15.dp, top = 4.dp)) {

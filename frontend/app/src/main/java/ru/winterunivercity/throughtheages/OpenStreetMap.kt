@@ -1,5 +1,12 @@
 package ru.winterunivercity.throughtheages
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.view.ViewOutlineProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,8 +26,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.doOnLayout
-import org.osmdroid.util.BoundingBox
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -32,11 +37,13 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker as MapPin
+import kotlin.math.ceil
 
 @Composable
 internal fun OpenStreetMap(
     points: List<Marker>,
     modifier: Modifier,
+    location: MapLocationTarget?,
     onMonumentClick: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -50,6 +57,8 @@ internal fun OpenStreetMap(
             userAgentValue = "WinterUnivercity/${BuildConfig.VERSION_NAME} (https://github.com/VladimirBH/WinterUnivercity)"
         }
         MapView(context).apply {
+            outlineProvider = ViewOutlineProvider.BOUNDS
+            clipToOutline = true
             setDestroyMode(false)
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -74,35 +83,54 @@ internal fun OpenStreetMap(
         }
     }
 
+    val userPin = remember(map) {
+        MapPin(map).apply {
+            title = "Моё местоположение"
+            icon = ContextCompat.getDrawable(context, R.drawable.user_location_pin)
+            setAnchor(MapPin.ANCHOR_CENTER, MapPin.ANCHOR_CENTER)
+            setOnMarkerClickListener { _, _ -> true }
+        }
+    }
     LaunchedEffect(map, points) {
         val locations = points.mapNotNull { marker ->
             val latitude = marker.latitude ?: return@mapNotNull null
             val longitude = marker.longitude ?: return@mapNotNull null
             marker to GeoPoint(latitude, longitude)
         }
-        map.overlays.removeAll { it is MapPin }
+        map.overlays.removeAll { it is MapPin && it !== userPin }
         for ((marker, point) in locations) {
             map.overlays.add(MapPin(map).apply {
                 position = point
                 title = marker.title
-                icon = ContextCompat.getDrawable(context, R.drawable.city_map_pin)
-                setAnchor(MapPin.ANCHOR_CENTER, MapPin.ANCHOR_BOTTOM)
+                val pin = requireNotNull(ContextCompat.getDrawable(context, R.drawable.city_map_pin))
+                val labeledPin = labeledPin(context, pin, marker.mapLabel)
+                icon = labeledPin
+                setAnchor(MapPin.ANCHOR_CENTER, pin.intrinsicHeight.toFloat() / labeledPin.intrinsicHeight)
                 setOnMarkerClickListener { _, _ ->
                     openMonument(marker.card)
                     true
                 }
             })
         }
-        if (locations.isNotEmpty()) {
-            if (locations.size > 1) map.doOnLayout {
-                val bounds = BoundingBox.fromGeoPoints(locations.map { it.second })
-                map.zoomToBoundingBox(bounds, false, (44 * context.resources.displayMetrics.density).toInt(), 18.0, null)
-            } else map.controller.setCenter(GeoPoint(
+        if (locations.isNotEmpty() && location == null) {
+            map.controller.setCenter(GeoPoint(
                 locations.map { it.second.latitude }.average(),
                 locations.map { it.second.longitude }.average(),
             ))
         }
         map.invalidate()
+    }
+
+    LaunchedEffect(map, location) {
+        if (location != null) {
+            val point = GeoPoint(location.latitude, location.longitude)
+            userPin.position = point
+            map.overlays.remove(userPin)
+            map.overlays.add(userPin)
+            map.controller.stopAnimation(false)
+            map.controller.setCenter(point)
+            map.invalidate()
+        }
     }
 
     Box(modifier) {
@@ -117,4 +145,33 @@ internal fun OpenStreetMap(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
+}
+
+private fun labeledPin(context: Context, pin: android.graphics.drawable.Drawable, label: String): BitmapDrawable {
+    val metrics = context.resources.displayMetrics
+    val padding = 5f * metrics.density
+    val gap = 2f * metrics.density
+    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF20242A.toInt()
+        textSize = 12f * metrics.scaledDensity
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    val labelWidth = text.measureText(label) + padding * 2
+    val width = maxOf(pin.intrinsicWidth, ceil(labelWidth).toInt())
+    val labelTop = pin.intrinsicHeight + gap
+    val bottom = labelTop + text.descent() - text.ascent() + gap * 2
+    val bitmap = Bitmap.createBitmap(width, ceil(bottom).toInt(), Bitmap.Config.ARGB_8888).apply {
+        density = metrics.densityDpi
+    }
+    val canvas = Canvas(bitmap)
+    val pinLeft = (width - pin.intrinsicWidth) / 2
+    pin.setBounds(pinLeft, 0, pinLeft + pin.intrinsicWidth, pin.intrinsicHeight)
+    pin.draw(canvas)
+    val labelLeft = (width - labelWidth) / 2
+    canvas.drawRoundRect(
+        labelLeft, labelTop, labelLeft + labelWidth, bottom, padding, padding,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE },
+    )
+    canvas.drawText(label, labelLeft + padding, labelTop + gap - text.ascent(), text)
+    return BitmapDrawable(context.resources, bitmap)
 }

@@ -1,0 +1,16 @@
+{
+  "tserkov-lazarya": {
+    "Lazarus_1862_AR.glb": {
+      "condition": "ruins", "display": "historicalFootprint",
+      "latitude": 58.533963, "longitude": 31.278695,
+      "headingDegrees": 0, "heightAboveTerrain": 0
+    }
+  },
+  "tserkov-petra-i-pavla-v-kozhevnikah": {
+    "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+      "condition": "surviving", "display": "historicalFootprint",
+      "latitude": 58.533154, "longitude": 31.278862,
+      "headingDegrees": 0, "heightAboveTerrain": 0
+    }
+  }
+}

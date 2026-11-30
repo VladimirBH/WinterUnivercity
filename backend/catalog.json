@@ -1,61 +1,5 @@
 {
-  "ar": {
-    "title": "Откройте камеру",
-    "instruction": "Наведите камеру на метку у стенда.",
-    "signPreview": "/media/sign.jpg",
-    "trackingTargetUrl": null,
-    "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
-    "arAvailable": false,
-    "models": [
-      {
-        "viewId": "xix",
-        "label": "XIX век",
-        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb"
-      }
-    ],
-    "fallback": {
-      "label": "Смотреть без камеры",
-      "url": "/api/v1/monuments/tserkov-lazarya/comparison"
-    }
-  },
-  "card": {
-    "id": "tserkov-lazarya",
-    "title": "Церковь Лазаря",
-    "subtitle": "Софийская сторона · XV век",
-    "thumbnail": "/media/today.jpg",
-    "card": "/api/v1/monuments/tserkov-lazarya",
-    "ensemble": "Лазаревский монастырь",
-    "builtYear": 1461,
-    "dismantledYear": 1859,
-    "description": "Каменный храм псковско-новгородской школы. На месте виден контур фундамента.",
-    "address": "ул. Бредова-Звериная",
-    "hint": "Начните маршрут у информационного стенда.",
-    "comparison": "/api/v1/monuments/tserkov-lazarya/comparison",
-    "source": "/api/v1/monuments/tserkov-lazarya/source",
-    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
-  },
-  "comparison": {
-    "title": "Сравните облик",
-    "views": [
-      {
-        "id": "today",
-        "label": "Сегодня",
-        "title": "Контур фундамента",
-        "description": "Каменная выкладка отмечает место храма.",
-        "image": "/media/today.jpg"
-      },
-      {
-        "id": "xv",
-        "label": "XV век",
-        "title": "Храм в XV веке",
-        "description": "Возможный облик храма 1461 года.",
-        "image": "/media/reconstruction.jpg"
-      }
-    ],
-    "source": "/api/v1/monuments/tserkov-lazarya/source",
-    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
-  },
-  "map": {
+  "/api/v1/map": {
     "id": "sofiyskaya-storona",
     "title": "Сквозь века",
     "city": "Великий Новгород",
@@ -155,13 +99,168 @@
     },
     "complex": null
   },
-  "source": {
+  "/api/v1/monuments/tserkov-lazarya": {
+    "id": "tserkov-lazarya",
+    "title": "Церковь Лазаря",
+    "card": "/api/v1/monuments/tserkov-lazarya",
+    "subtitle": "Софийская сторона · XV век",
+    "thumbnail": "/media/today.jpg",
+    "complex": {
+      "id": "tserkvi-na-bredova-zverinoy",
+      "title": "Церкви на Бредова-Звериной",
+      "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+    },
+    "ensemble": "Церкви на Бредова-Звериной",
+    "description": "Каменный храм псковско-новгородской школы. На месте виден контур фундамента.",
+    "address": "ул. Бредова-Звериная",
+    "hint": "Начните маршрут у информационного стенда.",
+    "builtYear": 1461,
+    "builtYearEnd": null,
+    "dismantledYear": 1859,
+    "buildings": [
+      {
+        "title": "Каменная церковь Лазаря XV века",
+        "builtYear": 1461,
+        "builtYearEnd": null,
+        "dismantledYear": 1859
+      },
+      {
+        "title": "Церковь Лазаря XIX века",
+        "builtYear": 1861,
+        "builtYearEnd": 1862,
+        "dismantledYear": 1935
+      }
+    ],
+    "comparison": "/api/v1/monuments/tserkov-lazarya/comparison",
+    "source": "/api/v1/monuments/tserkov-lazarya/source",
+    "sources": "/api/v1/monuments/tserkov-lazarya/sources",
+    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+  },
+  "/api/v1/monuments/tserkov-lazarya/comparison": {
+    "title": "Сравните облик",
+    "views": [
+      {
+        "id": "today",
+        "label": "Сегодня",
+        "title": "Контур фундамента",
+        "description": "Каменная выкладка отмечает место храма.",
+        "image": "/media/today.jpg",
+        "modelUrl": null,
+        "sources": [
+          {
+            "id": 3,
+            "title": "Контур церкви Лазаря и храм Петра и Павла на одном снимке",
+            "image": null,
+            "caption": "Вид с северо-востока, май 2024 года",
+            "credit": "Сергей Аванесов",
+            "collection": "",
+            "explanation": "Современный вид контура фундамента.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 10,
+            "referenceUrl": null
+          }
+        ]
+      },
+      {
+        "id": "xv",
+        "label": "XV век",
+        "title": "Храм в XV веке",
+        "description": "Возможный облик храма 1461 года.",
+        "image": "/media/3dModeling/Lazarus_1461_preview.png",
+        "modelUrl": null,
+        "sources": [
+          {
+            "id": 1,
+            "title": "Как восстановили облик",
+            "image": "/media/drawing.jpg",
+            "caption": "Фасад · план · разрез",
+            "credit": "Обмерный чертёж И. И. Горностаева",
+            "collection": "Музей при РАХ",
+            "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 7,
+            "referenceUrl": null
+          },
+          {
+            "id": 6,
+            "title": "Церковь Лазаря 1461 года на рисунке Н. А. Мартынова",
+            "image": null,
+            "caption": "Вид с юго-запада, середина XIX века",
+            "credit": "Н. А. Мартынов",
+            "collection": "И. В. Антипов, «Новгородская архитектура времени архиепископов Евфимия II и Ионы Отенского», с. 260",
+            "explanation": "Рисунок показывает внешний облик храма.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 3,
+            "referenceUrl": null
+          }
+        ]
+      },
+      {
+        "id": "xix",
+        "label": "XIX век",
+        "title": "Лазаревская церковь 1861–1862 годов",
+        "description": "Проектная реконструкция храма XIX века, снесённого в 1935 году.",
+        "image": "/media/3dModeling/Lazarus_1862_preview.png",
+        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
+        "sources": [
+          {
+            "id": 2,
+            "title": "Лазаревская церковь XIX века на архивной фотографии",
+            "image": null,
+            "caption": "Вид с юго-запада, 1900–1917 гг.",
+            "credit": "",
+            "collection": "Государственный каталог Музейного фонда РФ",
+            "explanation": "Архивный вид для сопоставления с реконструкцией.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 13,
+            "referenceUrl": "https://goskatalog.ru/portal/#/collections?id=27136418"
+          }
+        ]
+      }
+    ],
+    "source": "/api/v1/monuments/tserkov-lazarya/source",
+    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+  },
+  "/api/v1/monuments/tserkov-lazarya/source": {
+    "id": 1,
     "title": "Как восстановили облик",
     "image": "/media/drawing.jpg",
     "caption": "Фасад · план · разрез",
     "credit": "Обмерный чертёж И. И. Горностаева",
     "collection": "Музей при РАХ",
-    "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно."
+    "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно.",
+    "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+    "documentPage": 7,
+    "referenceUrl": null
+  },
+  "/api/v1/monuments/tserkov-lazarya/ar": {
+    "title": "Откройте камеру",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
+    "signPreview": "/media/sign.jpg",
+    "trackingTargetUrl": null,
+    "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
+    "placements": {
+      "Lazarus_1862_AR.glb": {
+        "condition": "ruins",
+        "display": "historicalFootprint",
+        "latitude": 58.533963,
+        "longitude": 31.278695,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "arAvailable": true,
+    "models": [
+      {
+        "viewId": "xix",
+        "label": "XIX век",
+        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb"
+      }
+    ],
+    "fallback": {
+      "label": "Смотреть без камеры",
+      "url": "/api/v1/monuments/tserkov-lazarya/comparison"
+    }
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah": {
     "id": "tserkov-petra-i-pavla-v-kozhevnikah",
@@ -270,11 +369,21 @@
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar": {
     "title": "Сравнение эпох",
-    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
     "signPreview": null,
     "trackingTargetUrl": null,
     "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb",
-    "arAvailable": false,
+    "placements": {
+      "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+        "condition": "surviving",
+        "display": "historicalFootprint",
+        "latitude": 58.533154,
+        "longitude": 31.278862,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "arAvailable": true,
     "models": [
       {
         "viewId": "xix",

@@ -80,7 +80,17 @@ class ArFallback(BaseModel):
     url: str
 
 
+class ArSite(BaseModel):
+    condition: str
+    display: str
+    latitude: float
+    longitude: float
+    headingDegrees: float
+    heightAboveTerrain: float
+
+
 class ArGuide(BaseModel):
+    placements: dict[str, ArSite]
     title: str
     instruction: str
     signPreview: str | None
