@@ -68,7 +68,14 @@ internal data class ArGuide(
     val model: ChurchModel?,
 )
 
-internal data class ChurchModel(val asset: String, val label: String) : java.io.Serializable
+internal data class ChurchModel(val asset: String, val label: String, val placement: ChurchPlacement) : java.io.Serializable
+
+internal data class ChurchPlacement(
+    val latitude: Double,
+    val longitude: Double,
+    val metersAboveTerrain: Double,
+    val clockwiseDegreesFromNorth: Double,
+) : java.io.Serializable
 
 internal class GuideApi(context: Context) {
     private val assets = context.applicationContext.assets
@@ -145,9 +152,16 @@ internal class GuideApi(context: Context) {
     private fun bundledModel(url: String, label: String): ChurchModel? {
         val prefix = "/media/3dModeling/"
         if (!url.startsWith(prefix)) return null
-        val filename = url.removePrefix(prefix)
+        val requestedFile = url.removePrefix(prefix)
+        val filename = if (requestedFile == "Lazarus_1862_AR.glb")
+            "Lazarus_1862_AR_metric_estimate.glb" else requestedFile
         if (!filename.endsWith(".glb") || filename !in assets.list("models").orEmpty()) return null
-        return ChurchModel("models/$filename", label)
+        val placement = when (filename) {
+            "Lazarus_1862_AR_metric_estimate.glb" -> ChurchPlacement(58.533963, 31.278695, 0.0, 0.0)
+            "Peter_Paul_Kozhevniki_XIX_v8.glb" -> ChurchPlacement(58.533154, 31.278862, 0.0, 0.0)
+            else -> return null
+        }
+        return ChurchModel("models/$filename", label, placement)
     }
 
     private suspend fun <T> document(path: String, parse: JSONObject.() -> T): T = withContext(Dispatchers.IO) {
@@ -191,7 +205,7 @@ internal class GuideApi(context: Context) {
         "/api/v1/monuments/tserkov-lazarya/comparison" -> "comparison"
         "/api/v1/monuments/tserkov-lazarya/source" -> "source"
         "/api/v1/monuments/tserkov-lazarya/ar" -> "ar"
-        else -> throw IOException("Catalog entry unavailable offline")
+        else -> path
     }
 }
 

@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import org.osmdroid.util.BoundingBox
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -92,7 +94,10 @@ internal fun OpenStreetMap(
             })
         }
         if (locations.isNotEmpty()) {
-            map.controller.setCenter(GeoPoint(
+            if (locations.size > 1) map.doOnLayout {
+                val bounds = BoundingBox.fromGeoPoints(locations.map { it.second })
+                map.zoomToBoundingBox(bounds, false, (44 * context.resources.displayMetrics.density).toInt(), 18.0, null)
+            } else map.controller.setCenter(GeoPoint(
                 locations.map { it.second.latitude }.average(),
                 locations.map { it.second.longitude }.average(),
             ))

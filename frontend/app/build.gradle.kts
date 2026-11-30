@@ -8,7 +8,7 @@ val catalogAssets = layout.buildDirectory.dir("generated/catalogAssets")
 val bundleCatalog by tasks.registering(Sync::class) {
     from(rootProject.file("../backend/catalog.json"))
     from(rootProject.file("../3dModeling")) {
-        include("Lazarus_1862_AR.glb", "Peter_Paul_Kozhevniki_XIX_v8.glb")
+        include("Lazarus_1461_metric.glb", "Lazarus_1862_AR_metric_estimate.glb", "Peter_Paul_Kozhevniki_XIX_v8.glb")
         into("models")
     }
     from(rootProject.file("../backend/media")) {
@@ -26,6 +26,9 @@ val mapKitApiKey = providers.environmentVariable("MAPKIT_API_KEY")
     .orElse(providers.gradleProperty("MAPKIT_API_KEY"))
     .map { it.trim() }
     .getOrElse("")
+val arCoreKey = providers.gradleProperty("ARCORE_API_KEY")
+    .orElse(providers.environmentVariable("ARCORE_API_KEY")).orNull.orEmpty().trim()
+val arCoreKeyless = providers.gradleProperty("ARCORE_KEYLESS").orNull.toBoolean()
 val mapKitEnabled = mapKitApiKey.isNotBlank()
 
 android {
@@ -36,6 +39,10 @@ android {
         applicationId = "ru.winterunivercity.throughtheages"
         minSdk = if (mapKitEnabled) 26 else 24
         targetSdk = 36
+        manifestPlaceholders["arCoreKey"] = arCoreKey
+        manifestPlaceholders["arCoreCredentialName"] = if (arCoreKey.isBlank())
+            "ru.winterunivercity.throughtheages.UNUSED_API_KEY" else "com.google.android.ar.API_KEY"
+        buildConfigField("boolean", "GEOSPATIAL_CONFIGURED", (arCoreKey.isNotEmpty() || arCoreKeyless).toString())
         versionCode = 1
         versionName = "1.0"
         if (mapKitEnabled) {

@@ -7,6 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,6 +87,7 @@ private data class Destination(
     val path: String,
     val subject: Subject? = null,
     val model: ChurchModel? = null,
+    val preview: Boolean = false,
 ) : Serializable
 private data class CameraRequest(val arPath: String, val subject: Subject) : Serializable
 
@@ -138,6 +142,7 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                     ChurchArScreen(
                         subject.title, requireNotNull(destination.model), onBack,
                         onWithoutCamera = { openOffline(path, subject) },
+                        preview = destination.preview,
                     )
                 }
                 Screen.OFFLINE_COMPARISON -> GuideData(path, onBack, api::comparison) { comparison ->
@@ -165,6 +170,10 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                             open(Destination(Screen.AR, ar.fallbackUrl, request.subject, model))
                         }
                     },
+                    onPreview = { ar, model ->
+                        cameraRequest = null
+                        open(Destination(Screen.AR, ar.fallbackUrl, request.subject, model, preview = true))
+                    },
                     onWithoutCamera = { ar ->
                         cameraRequest = null
                         openOffline(ar.fallbackUrl, request.subject)
@@ -180,7 +189,8 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
 
 @Composable
 private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
-    val first = map.markers.firstOrNull()
+    val pager = rememberPagerState { map.markers.size }
+    val selected = map.markers.getOrNull(pager.currentPage)
     val geocodedMarkers = map.markers.filter { it.latitude != null && it.longitude != null }
     var showSchematic by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
@@ -192,13 +202,13 @@ private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
                 Text(map.title, color = Ink, fontSize = 33.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
                 Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 16.sp)
             }
-            if (first != null) {
+            if (selected != null) {
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(PaleYellow)
+                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black)
                         .semantics { contentDescription = "Открыть памятник" }
-                        .clickable(role = Role.Button) { onOpen(first.card) },
+                        .clickable(role = Role.Button) { onOpen(selected.card) },
                     contentAlignment = Alignment.Center,
-                ) { GuideGlyph(Glyph.BRAND, Ink, Modifier.size(24.dp)) }
+                ) { GuideGlyph(Glyph.BRAND, Color.White, Modifier.size(24.dp)) }
             }
         }
         if (geocodedMarkers.isNotEmpty()) {
@@ -207,13 +217,16 @@ private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
                 modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
             ) { Text(if (showSchematic) "Карта города" else "Схема маршрута") }
         }
-        val mapModifier = Modifier.weight(1f).fillMaxWidth()
+        val mapModifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
         if (showSchematic || geocodedMarkers.isEmpty()) {
             NeighborhoodMap(map, mapModifier, onOpen)
         } else {
             CityMap(geocodedMarkers, mapModifier, onOpen)
         }
-        if (first != null) MonumentCard(first) { onOpen(first.card) }
+        HorizontalPager(state = pager, key = { map.markers[it].card }) { index ->
+            val marker = map.markers[index]
+            MonumentCard(marker, index + 1, map.markers.size) { onOpen(marker.card) }
+        }
     }
 }
 
@@ -266,11 +279,11 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
                             cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
                             close()
                         }
-                        drawPath(pin, Yellow)
+                        drawPath(pin, Color.Black)
                         drawPath(pin, Card, style = Stroke(width = 2.5f))
                     }
                 }
-                GuideGlyph(Glyph.CHURCH, Ink, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
+                GuideGlyph(Glyph.CHURCH, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
             }
         }
         map.routePoints.firstOrNull()?.let { start ->
@@ -300,12 +313,12 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
 }
 
 @Composable
-private fun MonumentCard(marker: Marker, onOpen: () -> Unit) {
+private fun MonumentCard(marker: Marker, page: Int, total: Int, onOpen: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Park)
         .clip(RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp)).background(Card)
         .padding(start = 20.dp, end = 20.dp, top = 11.dp, bottom = 17.dp)) {
-        SheetHandle()
-        Spacer(Modifier.height(15.dp))
+        if (total > 1) Text("$page / $total", Modifier.align(Alignment.CenterHorizontally), color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Top) {
             CatalogPhoto(marker.thumbnail, Modifier.size(77.dp).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.padding(start = 15.dp, top = 4.dp)) {

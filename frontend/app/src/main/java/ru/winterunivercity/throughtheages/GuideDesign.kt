@@ -2,6 +2,9 @@ package ru.winterunivercity.throughtheages
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,8 +85,18 @@ internal enum class ActionStyle { FILLED, OUTLINE, ACCENT, DARK_OUTLINE, PLAIN }
 internal fun GuidePage(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewportHeight = maxHeight
+        val scroll = rememberScrollState()
+        val indicator by animateFloatAsState(if (scroll.isScrollInProgress) 0.45f else 0f, label = "scrollIndicator")
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().drawWithContent {
+                drawContent()
+                if (indicator > 0f && scroll.maxValue > 0) {
+                    val thumb = size.height * size.height / (size.height + scroll.maxValue)
+                    val top = (size.height - thumb) * scroll.value / scroll.maxValue
+                    val x = size.width - 3.dp.toPx()
+                    drawLine(Ink.copy(alpha = indicator), Offset(x, top), Offset(x, top + thumb), 2.dp.toPx())
+                }
+            }.verticalScroll(scroll)
                 .heightIn(min = viewportHeight).padding(start = 20.dp, end = 20.dp, top = 25.dp, bottom = 16.dp),
             content = content,
         )

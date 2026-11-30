@@ -32,14 +32,18 @@ internal fun CameraRequestSheet(
     api: GuideApi,
     onDismiss: () -> Unit,
     onCamera: (ArGuide) -> Unit,
+    onPreview: (ArGuide, ChurchModel) -> Unit,
     onWithoutCamera: (ArGuide) -> Unit,
 ) {
     val context = LocalContext.current
     var denied by rememberSaveable(path) { mutableStateOf(false) }
     var cameraGranted by rememberSaveable(path) { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        denied = !granted
-        cameraGranted = granted
+    val permissions = remember { arrayOf(Manifest.permission.CAMERA,
+        Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) }
+    fun hasPermissions() = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        cameraGranted = hasPermissions()
+        denied = !cameraGranted
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -56,7 +60,10 @@ internal fun CameraRequestSheet(
         ) {
             SheetHandle()
             Spacer(Modifier.height(12.dp))
-            GuideImage(R.drawable.camera_badge, Modifier.size(52.dp), scale = ContentScale.Fit)
+            Box(Modifier.size(52.dp).background(PaleYellow, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center) {
+                GuideGlyph(Glyph.CAMERA, Ink, Modifier.size(25.dp))
+            }
             Spacer(Modifier.height(23.dp))
             GuideData(path, onDismiss, api::ar, modal = true) { guide ->
                 val availability by produceState<ArCoreApk.Availability?>(null, context, guide.model) {
@@ -73,32 +80,39 @@ internal fun CameraRequestSheet(
                     letterSpacing = (-.6).sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(14.dp))
-                val canOpen = guide.model != null && availability?.isSupported == true
+                val canOpen = BuildConfig.GEOSPATIAL_CONFIGURED && guide.model != null && availability?.isSupported == true
                 val instruction = when {
                     guide.model == null -> "3D-модель этого памятника недоступна."
+                    !BuildConfig.GEOSPATIAL_CONFIGURED -> "В этой сборке не настроено позиционирование AR."
                     availability == null -> "Проверяем поддержку AR…"
                     !canOpen -> "AR недоступна на этом устройстве. Можно сравнить эпохи без камеры."
-                    else -> "Наведите камеру на пол или стол, чтобы разместить модель храма."
+                    else -> "Для привязки храма Google обработает данные камеры, датчиков и точного местоположения. Рядом с храмом направьте камеру на окружающие здания."
                 }
                 Text(instruction, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
                 Spacer(Modifier.height(27.dp))
                 if (canOpen) {
                     if (denied) {
-                        Text("Разрешите доступ к камере в настройках или продолжите без камеры.", color = Muted, fontSize = 13.sp)
+                        Text("Разрешите доступ к камере и точному местоположению в настройках или продолжите без камеры.", color = Muted, fontSize = 13.sp)
                         Spacer(Modifier.height(8.dp))
                     }
-                    val hasPermission = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    androidx.compose.material3.TextButton(onClick = { uriHandler.openUri("https://policies.google.com/privacy") }) {
+                        Text("Политика конфиденциальности Google")
+                    }
                     GuideAction(
-                        if (hasPermission) "Открыть камеру" else "Разрешить доступ к камере",
-                        {
-                            if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                onCamera(guide)
-                            } else {
-                                launcher.launch(Manifest.permission.CAMERA)
-                            }
-                        },
+                        "Согласиться и открыть AR",
+                        { if (hasPermissions()) onCamera(guide) else launcher.launch(permissions) },
                         style = ActionStyle.ACCENT, icon = Glyph.CAMERA, arrow = true, radius = 16,
                     )
+                }
+                guide.model?.let { model ->
+                    Spacer(Modifier.height(10.dp))
+                    GuideAction("Открыть 3D · ${model.label}", { onPreview(guide, model) }, ActionStyle.OUTLINE, radius = 16, height = 49)
+                    if (model.asset == "models/Lazarus_1862_AR_metric_estimate.glb") {
+                        Spacer(Modifier.height(8.dp))
+                        val medieval = model.copy(asset = "models/Lazarus_1461_metric.glb", label = "1461 год")
+                        GuideAction("Открыть 3D · 1461 год", { onPreview(guide, medieval) }, ActionStyle.OUTLINE, radius = 16, height = 49)
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 GuideAction("Смотреть без камеры", { onWithoutCamera(guide) }, ActionStyle.OUTLINE, radius = 16, height = 49)

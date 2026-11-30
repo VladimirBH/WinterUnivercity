@@ -61,11 +61,13 @@ class CatalogDatabaseTest(unittest.TestCase):
             with store.open_database(legacy_catalog) as database:
                 self.assertEqual(store.guide_map(database), expected)
 
-    def test_offline_catalog_contains_only_the_lazarus_marker(self):
+    def test_offline_catalog_contains_both_geographic_markers(self):
         catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
-        marker, = catalog["map"]["markers"]
-        self.assertEqual(marker["id"], LAZARUS)
-        self.assertEqual((marker["latitude"], marker["longitude"]), GEOGRAPHIC_COORDINATES[LAZARUS])
+        marks = catalog["map"]["markers"]
+        self.assertEqual({m["id"]: (m["latitude"], m["longitude"]) for m in marks}, GEOGRAPHIC_COORDINATES)
+        card = catalog[next(m["card"] for m in marks if m["id"] == PETER_AND_PAUL)]
+        for field in ("comparison", "source", "ar"):
+            self.assertIn(card[field], catalog)
 
 
 class CatalogStartupTest(unittest.IsolatedAsyncioTestCase):

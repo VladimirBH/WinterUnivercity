@@ -12,19 +12,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.ar.core.Anchor
 import com.google.ar.core.Config
-import com.google.ar.core.Frame
-import com.google.ar.core.Plane
+import com.google.ar.core.Earth
+import com.google.ar.core.FutureState
+import com.google.ar.core.ResolveAnchorOnTerrainFuture
 import com.google.ar.core.TrackingState
-import com.google.ar.core.exceptions.DeadlineExceededException
 import com.google.ar.core.exceptions.NotTrackingException
 import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
+import io.github.sceneview.SceneView
 import io.github.sceneview.ar.ARSceneView
-import io.github.sceneview.ar.placementHit
+import android.location.Location
 import io.github.sceneview.math.Position
 import io.github.sceneview.model.ModelInstance
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelLoader
-import io.github.sceneview.rememberOnGestureListener
+import kotlin.math.sin
+import kotlin.math.cos
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -33,11 +35,12 @@ internal fun ChurchArScreen(
     model: ChurchModel,
     onBack: () -> Unit,
     onWithoutCamera: () -> Unit,
+    preview: Boolean = false,
 ) {
     var status by remember(model) { mutableStateOf("Загружаем 3D-модель…") }
     Column(Modifier.fillMaxSize().background(Night)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            ChurchArScene(model, onStatus = { status = it })
+            ChurchArScene(model, preview, onStatus = { status = it })
             CameraHeaderShade()
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 25.dp)) {
                 GuideHeader(title, onBack, dark = true)
@@ -58,7 +61,7 @@ internal fun ChurchArScreen(
 }
 
 @Composable
-private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
+private fun ChurchArScene(model: ChurchModel, preview: Boolean, onStatus: (String) -> Unit) {
     val engine = rememberEngine()
     val loader = rememberModelLoader(engine)
     val loaded by produceState<Result<ModelInstance>?>(null, loader, model.asset) {
@@ -72,84 +75,119 @@ private fun ChurchArScene(model: ChurchModel, onStatus: (String) -> Unit) {
         }
     }
     val instance = loaded?.getOrNull()
+    if (preview) {
+        SideEffect {
+            onStatus(when {
+                loaded?.isFailure == true -> "Не удалось загрузить 3D-модель."
+                instance == null -> "Загружаем 3D-модель…"
+                else -> "${model.label} · Проведите пальцем, чтобы повернуть модель."
+            })
+        }
+        if (instance != null) {
+            SceneView(modifier = Modifier.fillMaxSize(), engine = engine, modelLoader = loader) {
+                ModelNode(modelInstance = instance, autoAnimate = false, scaleToUnits = 1.5f, centerOrigin = Position(0f))
+            }
+        }
+        return
+    }
+
     var sessionError by remember(model) { mutableStateOf<Exception?>(null) }
     var anchor by remember(model) { mutableStateOf<Anchor?>(null) }
-    var cameraTracking by remember { mutableStateOf(false) }
-    var surfaceDetected by remember { mutableStateOf(false) }
-    val latestFrame = remember { mutableStateOf<Frame?>(null) }
+    var message by remember(model) { mutableStateOf("Определяем местоположение…") }
+    var pending by remember(model) { mutableStateOf<ResolveAnchorOnTerrainFuture?>(null) }
+    var failed by remember(model) { mutableStateOf(false) }
+    fun resetPlacement() {
+        pending?.cancel()
+        pending = null
+        anchor?.detach()
+        anchor = null
+        failed = false
+    }
+    DisposableEffect(model) { onDispose { resetPlacement() } }
     val status = when {
-        sessionError is UnavailableDeviceNotCompatibleException -> "Устройство не поддерживает ARCore."
-        sessionError != null -> "Не удалось запустить AR. Проверьте камеру и сервисы Google Play для AR."
+        sessionError is UnavailableDeviceNotCompatibleException -> "Устройство не поддерживает геопривязку AR."
+        sessionError != null -> "Не удалось запустить AR. Проверьте разрешения и сервисы Google Play для AR."
         loaded?.isFailure == true -> "Не удалось загрузить 3D-модель."
         instance == null -> "Загружаем 3D-модель…"
-        !cameraTracking -> "Плавно перемещайте камеру над полом или столом."
-        anchor != null -> "${model.label} · Обойдите модель, чтобы рассмотреть храм."
-        surfaceDetected -> "Коснитесь подсвеченной поверхности, чтобы поставить модель."
-        else -> "Ищем поверхность. Продолжайте плавно перемещать камеру."
+        else -> message
     }
     SideEffect { onStatus(status) }
     if (instance == null || sessionError != null) return
 
-    // Place a 70 cm miniature with its base on the tracked surface.
     val baseOffset = remember(instance) {
         val bounds = instance.asset.boundingBox
         val center = bounds.center
-        val half = bounds.halfExtent
-        val scale = MODEL_SIZE_METERS / (2f * half.max())
-        Position(-center[0] * scale, (half[1] - center[1]) * scale, -center[2] * scale)
+        Position(-center[0], bounds.halfExtent[1] - center[1], -center[2])
     }
+    val site = model.placement
+    val distance = remember { FloatArray(1) }
     ARSceneView(
         modifier = Modifier.fillMaxSize(),
         engine = engine,
         modelLoader = loader,
-        planeRenderer = anchor == null,
-        planeFindingMode = Config.PlaneFindingMode.HORIZONTAL,
-        onSessionUpdated = { _, frame ->
-            latestFrame.value = frame
-            cameraTracking = frame.camera.trackingState == TrackingState.TRACKING
-            if (!surfaceDetected && cameraTracking) {
-                surfaceDetected = frame.getUpdatedTrackables(Plane::class.java).any {
-                    it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.trackingState == TrackingState.TRACKING
+        planeRenderer = false,
+        sessionConfiguration = { session, config ->
+            if (session.isGeospatialModeSupported(Config.GeospatialMode.ENABLED)) {
+                config.geospatialMode = Config.GeospatialMode.ENABLED
+            }
+        },
+        onSessionUpdated = update@{ session, frame ->
+            if (failed) return@update
+            val earth = session.earth
+            when {
+                earth == null -> {
+                    message = "Геопривязка недоступна на этом устройстве."
+                    return@update
+                }
+                earth.earthState != Earth.EarthState.ENABLED -> {
+                    message = "Сервис геопривязки недоступен. Проверьте интернет и настройки ARCore."
+                    return@update
+                }
+                earth.trackingState != TrackingState.TRACKING || frame.camera.trackingState != TrackingState.TRACKING -> {
+                    message = "Уточняем положение. Медленно осмотрите окружающие здания камерой."
+                    return@update
+                }
+            }
+            val pose = earth.cameraGeospatialPose
+            Location.distanceBetween(pose.latitude, pose.longitude, site.latitude, site.longitude, distance)
+            when {
+                distance[0] > 100f -> message = "Подойдите ближе к отмеченному на карте месту храма."
+                anchor != null -> message = if (anchor?.trackingState == TrackingState.TRACKING)
+                    "${model.label} · Реконструкция на местности" else "Уточняем положение храма…"
+                pose.horizontalAccuracy > 5.0 || pose.orientationYawAccuracy > 10.0 ->
+                    message = "Уточняем положение. Направьте камеру на фасады вокруг вас."
+                else -> try {
+                    val request = pending
+                    if (request == null) {
+                        val halfAngle = Math.toRadians(-site.clockwiseDegreesFromNorth) / 2.0
+                        pending = earth.resolveAnchorOnTerrainAsync(site.latitude, site.longitude,
+                            site.metersAboveTerrain, 0f, sin(halfAngle).toFloat(), 0f, cos(halfAngle).toFloat(), null)
+                        message = "Определяем уровень земли…"
+                    } else if (request.state == FutureState.DONE) {
+                        if (request.resultTerrainAnchorState == Anchor.TerrainAnchorState.SUCCESS) {
+                            anchor = request.resultAnchor
+                        } else {
+                            failed = true
+                            message = "Не удалось определить уровень земли. Откройте AR снова или продолжите без камеры."
+                        }
+                        pending = null
+                    }
+                } catch (_: NotTrackingException) {
+                    message = "Уточняем положение…"
+                } catch (error: Exception) {
+                    Log.w("ChurchAr", "Terrain anchor failed", error)
+                    failed = true
+                    message = "Не удалось привязать храм к местности. Попробуйте открыть AR снова."
                 }
             }
         },
-        onSessionPaused = {
-            latestFrame.value = null
-            cameraTracking = false
-        },
-        onSessionFailed = { exception ->
-            Log.w("ChurchAr", "Could not start ARCore", exception)
-            sessionError = exception
-        },
-        onGestureListener = rememberOnGestureListener(
-            onSingleTapConfirmed = { tap, _ ->
-                val frame = latestFrame.value
-                if (anchor == null && frame != null) {
-                    try {
-                        val hits = frame.hitTest(tap.x, tap.y).filter {
-                            (it.trackable as? Plane)?.type == Plane.Type.HORIZONTAL_UPWARD_FACING
-                        }
-                        anchor = placementHit(frame, hits, instantPlacement = false)?.createAnchor()
-                    } catch (exception: NotTrackingException) {
-                        Log.d("ChurchAr", "Surface tracking changed during placement", exception)
-                    } catch (exception: DeadlineExceededException) {
-                        Log.d("ChurchAr", "AR frame expired during placement", exception)
-                    }
-                }
-            },
-        ),
+        onSessionPaused = { resetPlacement() },
+        onSessionFailed = { sessionError = it },
     ) {
         anchor?.let { placement ->
             AnchorNode(anchor = placement) {
-                ModelNode(
-                    modelInstance = instance,
-                    autoAnimate = false,
-                    scaleToUnits = MODEL_SIZE_METERS,
-                    position = baseOffset,
-                )
+                ModelNode(modelInstance = instance, autoAnimate = false, scaleToUnits = null, position = baseOffset)
             }
         }
     }
 }
-
-private const val MODEL_SIZE_METERS = .7f
