@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import org.osmdroid.util.BoundingBox
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -45,6 +47,7 @@ internal fun OpenStreetMap(
     modifier: Modifier,
     location: MapLocationTarget?,
     onMonumentClick: (String) -> Unit,
+    route: MonumentRoute?,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -113,10 +116,16 @@ internal fun OpenStreetMap(
             })
         }
         if (locations.isNotEmpty() && location == null) {
-            map.controller.setCenter(GeoPoint(
-                locations.map { it.second.latitude }.average(),
-                locations.map { it.second.longitude }.average(),
-            ))
+            val coordinates = locations.map { it.second }
+            if (coordinates.distinct().size == 1) {
+                map.controller.setCenter(coordinates.first())
+            } else {
+                map.doOnLayout {
+                    val labelPadding = (52 * context.resources.displayMetrics.density).toInt()
+                    val padding = minOf(labelPadding, minOf(map.width, map.height) / 4)
+                    map.zoomToBoundingBox(BoundingBox.fromGeoPoints(coordinates), false, padding, 18.0, null)
+                }
+            }
         }
         map.invalidate()
     }
@@ -127,10 +136,27 @@ internal fun OpenStreetMap(
             userPin.position = point
             map.overlays.remove(userPin)
             map.overlays.add(userPin)
-            map.controller.stopAnimation(false)
-            map.controller.setCenter(point)
+            if (location.recenter) map.controller.animateTo(point)
             map.invalidate()
         }
+    }
+
+    LaunchedEffect(map, route) {
+        map.overlays.removeAll { it is org.osmdroid.views.overlay.Polyline }
+        if (route != null) {
+            val line = org.osmdroid.views.overlay.Polyline(map).apply {
+                setPoints(route.points)
+                outlinePaint.color = 0xFF375BE8.toInt()
+                outlinePaint.strokeWidth = 5 * context.resources.displayMetrics.density
+                setOnClickListener { _, _, _ -> false }
+            }
+            map.overlays.add(0, line)
+            map.doOnLayout {
+                val padding = minOf(map.width, map.height) / 5
+                map.zoomToBoundingBox(BoundingBox.fromGeoPoints(route.points), false, padding, 19.0, null)
+            }
+        }
+        map.invalidate()
     }
 
     Box(modifier) {

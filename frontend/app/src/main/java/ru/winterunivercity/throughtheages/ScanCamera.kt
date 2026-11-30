@@ -5,28 +5,33 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.ar.core.ArCoreApk
 
+private enum class CameraMode { GEOSPATIAL, LOCAL, MARKER }
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CameraRequestSheet(
     path: String,
@@ -38,114 +43,107 @@ internal fun CameraRequestSheet(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    var denied by rememberSaveable(path) { mutableStateOf(false) }
-    var cameraGranted by rememberSaveable(path) { mutableStateOf(false) }
-    var localRequested by rememberSaveable(path) { mutableStateOf(false) }
-    var markerRequested by rememberSaveable(path) { mutableStateOf(false) }
-    val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-    fun permitted() = (if (markerRequested) arrayOf(Manifest.permission.CAMERA) else permissions).all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-        val granted = permitted()
-        denied = !granted
-        cameraGranted = granted
-    }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.matchParentSize().background(Scrim)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
-        )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = Paper,
+        contentColor = Ink,
+        scrimColor = Scrim,
+    ) {
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight)
-                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(Card)
-                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                .verticalScroll(rememberScrollState())
-                .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
         ) {
-            SheetHandle()
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.size(52.dp).background(PaleYellow, androidx.compose.foundation.shape.CircleShape),
-                contentAlignment = Alignment.Center) {
-                GuideGlyph(Glyph.CAMERA, Ink, Modifier.size(25.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(44.dp).background(PaleYellow, CircleShape), contentAlignment = Alignment.Center) {
+                    GuideGlyph(Glyph.CAMERA, Ink, Modifier.size(22.dp))
+                }
+                Text("Как посмотреть храм", Modifier.weight(1f).semantics { heading() },
+                    color = Ink, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, fontFamily = GuideHeadingFont)
             }
-            Spacer(Modifier.height(23.dp))
+            Spacer(Modifier.height(16.dp))
             GuideData(path, onDismiss, api::ar, modal = true) { guide ->
-                val availability by produceState<ArCoreApk.Availability?>(null, context, guide.model) {
-                    if (guide.model != null) ArCoreApk.getInstance().checkAvailabilityAsync(context) { value = it }
+                val model = guide.model
+                val availability by produceState<ArCoreApk.Availability?>(null, context, model?.site) {
+                    if (model?.site != null) ArCoreApk.getInstance().checkAvailabilityAsync(context) { value = it }
                 }
-                fun openCamera() {
-                    val model = guide.model ?: return
-                    onCamera(guide.copy(model = model.copy(localPlacement = localRequested, useMarker = markerRequested)))
+                val canLocate = model?.site != null && availability?.isSupported == true
+                var requested by rememberSaveable(path) { mutableStateOf<CameraMode?>(null) }
+                var denied by rememberSaveable(path) { mutableStateOf<CameraMode?>(null) }
+                fun open(mode: CameraMode) {
+                    if (model != null) onCamera(guide.copy(model = model.copy(
+                        localPlacement = mode == CameraMode.LOCAL, useMarker = mode == CameraMode.MARKER,
+                    )))
                 }
-                fun requestCamera(local: Boolean) {
-                    markerRequested = false
-                    localRequested = local
-                    if (permitted()) openCamera() else launcher.launch(permissions)
+                fun permissions(mode: CameraMode) = if (mode == CameraMode.MARKER) arrayOf(Manifest.permission.CAMERA)
+                    else arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                fun permitted(mode: CameraMode) = permissions(mode).all {
+                    context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
                 }
-                LaunchedEffect(guide, cameraGranted) {
-                    if (cameraGranted) {
-                        cameraGranted = false
-                        openCamera()
+                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                    val mode = requested
+                    requested = null
+                    if (mode != null) {
+                        if (permitted(mode)) open(mode) else denied = mode
                     }
                 }
-                Text(
-                    "Откройте камеру", color = Ink, fontSize = 31.sp, lineHeight = 38.sp,
-                    letterSpacing = (-.6).sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(14.dp))
-                val canOpen = guide.model?.site != null && availability?.isSupported == true
+                fun request(mode: CameraMode) {
+                    denied = null
+                    if (permitted(mode)) open(mode) else {
+                        requested = mode
+                        launcher.launch(permissions(mode))
+                    }
+                }
                 val instruction = when {
-                    guide.model == null -> "3D-модель этого памятника недоступна."
-                    guide.model.site == null -> "Для этого места точка показа ещё не задана. Доступно сравнение эпох."
-                    availability == null -> "Проверяем поддержку AR…"
-                    !canOpen && guide.model.marker != null -> "На этом устройстве можно открыть реконструкцию по метке у памятника."
-                    !canOpen -> "AR недоступна на этом устройстве. Можно сравнить эпохи без камеры."
-                    !BuildConfig.GEOSPATIAL_CONFIGURED -> "Реконструкция привязывается по спутникам и компасу. Для этого нужно точное местоположение."
-                    else -> "Рядом с памятником осмотрите окрестности через камеру. Для привязки Google ARCore использует данные камеры и точное местоположение."
+                    model == null -> "Для этого памятника доступно сравнение эпох."
+                    canLocate && BuildConfig.GEOSPATIAL_CONFIGURED -> "У храма направьте камеру на фасады. Google ARCore использует камеру и точное местоположение для привязки модели."
+                    canLocate -> "У храма разрешите камеру и точное местоположение. Модель появится по координатам памятника."
+                    model.marker != null -> "У храма наведите камеру на метку, чтобы увидеть реконструкцию."
+                    model.site != null && availability == null -> "Проверяем поддержку AR…"
+                    else -> "На этом устройстве можно изучить реконструкцию без камеры."
                 }
-                Text(instruction, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
-                Spacer(Modifier.height(27.dp))
-                if (canOpen) {
-                    Text("Как Google обрабатывает данные", modifier = Modifier.clickable {
-                        uriHandler.openUri("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data")
-                    }, color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(8.dp))
-                    if (denied) {
-                        Text("Разрешите камеру и точное местоположение в настройках или продолжите без камеры.", color = Muted, fontSize = 13.sp)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    val hasPermission = permitted()
-                    GuideAction(
-                        if (hasPermission) "Открыть камеру" else "Продолжить в AR",
-                        { requestCamera(!BuildConfig.GEOSPATIAL_CONFIGURED) },
-                        style = ActionStyle.ACCENT, icon = Glyph.CAMERA, arrow = true, radius = 16,
-                    )
-                    if (BuildConfig.GEOSPATIAL_CONFIGURED) {
-                        GuideAction("По спутникам без интернета", { requestCamera(true) }, ActionStyle.OUTLINE)
+                Text(instruction, color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
+                if (canLocate && BuildConfig.GEOSPATIAL_CONFIGURED) {
+                    TextButton(onClick = { uriHandler.openUri("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data") }) {
+                        Text("Как Google обрабатывает данные", color = Ink)
                     }
                 }
-                if (guide.model?.marker != null) {
-                    GuideAction("Открыть по метке", {
-                        markerRequested = true
-                        if (permitted()) openCamera() else launcher.launch(arrayOf(Manifest.permission.CAMERA))
-                    }, ActionStyle.OUTLINE, icon = Glyph.CAMERA)
-                    if (denied && markerRequested) {
-                        Text("Разрешите доступ к камере в настройках.", color = Muted, fontSize = 13.sp)
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canLocate) {
+                        GuideAction("Открыть AR на месте", {
+                            request(if (BuildConfig.GEOSPATIAL_CONFIGURED) CameraMode.GEOSPATIAL else CameraMode.LOCAL)
+                        }, ActionStyle.ACCENT, Glyph.CAMERA)
+                        if (BuildConfig.GEOSPATIAL_CONFIGURED) {
+                            GuideAction("По спутникам без интернета", { request(CameraMode.LOCAL) }, ActionStyle.OUTLINE, Glyph.COMPASS)
+                        }
+                    }
+                    if (model?.marker != null) {
+                        GuideAction("Сканировать метку", { request(CameraMode.MARKER) },
+                            if (canLocate) ActionStyle.OUTLINE else ActionStyle.ACCENT, Glyph.SCAN)
+                    }
+                    denied?.let { mode ->
+                        val detail = if (mode == CameraMode.MARKER) "камере" else "камере и точному местоположению"
+                        Text("Разрешите доступ к $detail в настройках телефона или выберите просмотр без камеры.",
+                            color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
                     }
                 }
-                guide.model?.let { model ->
-                    Spacer(Modifier.height(10.dp))
-                    GuideAction("Открыть 3D · ${model.label}", { onPreview(guide, model) }, ActionStyle.OUTLINE, radius = 16, height = 49)
-                    if (model.asset == "models/Lazarus_1862_AR_metric_estimate.glb") {
-                        Spacer(Modifier.height(8.dp))
-                        val medieval = model.copy(asset = "models/Lazarus_1461_metric.glb", label = "1461 год")
-                        GuideAction("Открыть 3D · 1461 год", { onPreview(guide, medieval) }, ActionStyle.OUTLINE, radius = 16, height = 49)
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = Border)
+                Spacer(Modifier.height(16.dp))
+                Text("Без камеры", Modifier.semantics { heading() }, color = Ink, fontFamily = GuideHeadingFont,
+                    fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp)
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    model?.let {
+                        GuideAction("3D-модель · ${it.label}", { onPreview(guide, it) }, ActionStyle.OUTLINE, Glyph.CHURCH)
+                        if (it.asset == "models/Lazarus_1862_AR_metric_estimate.glb") {
+                            val medieval = it.copy(asset = "models/Lazarus_1461_metric.glb", label = "1461 год")
+                            GuideAction("3D-модель · 1461 год", { onPreview(guide, medieval) }, ActionStyle.OUTLINE, Glyph.CHURCH)
+                        }
                     }
+                    GuideAction("Сравнить эпохи", { onWithoutCamera(guide) }, ActionStyle.OUTLINE, Glyph.LAYERS)
                 }
-                Spacer(Modifier.height(10.dp))
-                GuideAction("Смотреть без камеры", { onWithoutCamera(guide) }, ActionStyle.OUTLINE, radius = 16, height = 49)
-                Spacer(Modifier.height(6.dp))
-                GuideAction("Вернуться к памятнику", onDismiss, ActionStyle.PLAIN, height = 44)
             }
         }
     }

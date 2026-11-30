@@ -81,7 +81,7 @@ internal class LocalPlacement(context: Context, private val site: ArSite) : Sens
         val target = FloatArray(2)
         Location.distanceBetween(location.latitude, location.longitude, site.latitude, site.longitude, target)
         if (target[0] > 100) {
-            status = "Подойдите к памятнику ближе чем на 100 м."
+            status = "Подойдите к храму, чтобы увидеть реконструкцию на месте."
             return null
         }
         val declination = GeomagneticField(location.latitude.toFloat(), location.longitude.toFloat(),

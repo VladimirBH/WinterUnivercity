@@ -40,15 +40,23 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 // A fresh target represents a recenter action even when the coordinates have not changed.
-internal class MapLocationTarget(val fix: Location) {
+internal class MapLocationTarget(val fix: Location, val recenter: Boolean = true) {
     val latitude get() = fix.latitude
     val longitude get() = fix.longitude
 }
 
 @Composable
-internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: (String) -> Unit) {
+internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: (String) -> Unit,
+    request: Int,
+    route: MonumentRoute?,
+    onLocation: (Location) -> Unit,
+) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(LocationManager::class.java) }
     var location by remember { mutableStateOf<MapLocationTarget?>(null) }
@@ -56,7 +64,18 @@ internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonument
     var message by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         locating = grants.values.any { it }
-        if (!locating) message = "Разрешите доступ к местоположению."
+        if (!locating) {
+            message = "Разрешите доступ к местоположению."
+        }
+    }
+
+    LaunchedEffect(request) {
+        if (request == 0) return@LaunchedEffect
+        if (context.hasLocationPermission(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            locating = true
+        } else {
+            launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
     }
 
     LaunchedEffect(locating) {
@@ -77,6 +96,7 @@ internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonument
                     if (location != null) message = "Не удалось обновить положение. На карте показана последняя точка."
                 } else {
                     location = MapLocationTarget(current)
+                    onLocation(current)
                 }
             } catch (_: SecurityException) {
                 message = "Разрешите доступ к местоположению."
@@ -85,8 +105,33 @@ internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonument
         locating = false
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val reportFix by rememberUpdatedState(onLocation)
+    LaunchedEffect(lifecycle, location != null) {
+        if (location == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(6_000)
+                if (!context.hasLocationPermission(Manifest.permission.ACCESS_COARSE_LOCATION)) continue
+                val provider = if (context.hasLocationPermission(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                    manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER
+                    else LocationManager.NETWORK_PROVIDER
+                if (!manager.isProviderEnabled(provider)) continue
+                try {
+                    withTimeoutOrNull(7_000) { currentLocations(context, manager, listOf(provider)).firstOrNull() }
+                        ?.let { update ->
+                            location = MapLocationTarget(update, recenter = false)
+                            reportFix(update)
+                        }
+                } catch (_: SecurityException) {
+                    break
+                }
+            }
+        }
+    }
+
     Box(modifier.clipToBounds()) {
-        CityMap(points, Modifier.fillMaxSize(), location, onMonumentClick)
+        CityMap(points, Modifier.fillMaxSize(), location, onMonumentClick, route)
         Column(
             Modifier.align(Alignment.TopEnd).padding(12.dp),
             horizontalAlignment = Alignment.End,
