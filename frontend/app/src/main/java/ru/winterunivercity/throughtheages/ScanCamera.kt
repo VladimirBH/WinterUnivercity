@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,9 +36,13 @@ internal fun CameraRequestSheet(
     onWithoutCamera: (ArGuide) -> Unit,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     var denied by rememberSaveable(path) { mutableStateOf(false) }
     var cameraGranted by rememberSaveable(path) { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    fun permitted() = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        val granted = permitted()
         denied = !granted
         cameraGranted = granted
     }
@@ -73,28 +78,34 @@ internal fun CameraRequestSheet(
                     letterSpacing = (-.6).sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(14.dp))
-                val canOpen = guide.model != null && availability?.isSupported == true
+                val canOpen = BuildConfig.GEOSPATIAL_CONFIGURED && guide.model?.site != null && availability?.isSupported == true
                 val instruction = when {
                     guide.model == null -> "3D-модель этого памятника недоступна."
+                    guide.model.site == null -> "Для этого места точка показа ещё не задана. Доступно сравнение эпох."
+                    !BuildConfig.GEOSPATIAL_CONFIGURED -> "В этой сборке не настроен ключ геопривязки. Доступно сравнение эпох."
                     availability == null -> "Проверяем поддержку AR…"
                     !canOpen -> "AR недоступна на этом устройстве. Можно сравнить эпохи без камеры."
-                    else -> "Наведите камеру на пол или стол, чтобы разместить модель храма."
+                    else -> "Рядом с памятником осмотрите окрестности через камеру. Для привязки Google ARCore использует данные камеры и точное местоположение."
                 }
                 Text(instruction, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
                 Spacer(Modifier.height(27.dp))
                 if (canOpen) {
+                    Text("Как Google обрабатывает данные", modifier = Modifier.clickable {
+                        uriHandler.openUri("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data")
+                    }, color = Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
                     if (denied) {
-                        Text("Разрешите доступ к камере в настройках или продолжите без камеры.", color = Muted, fontSize = 13.sp)
+                        Text("Разрешите камеру и точное местоположение в настройках или продолжите без камеры.", color = Muted, fontSize = 13.sp)
                         Spacer(Modifier.height(8.dp))
                     }
-                    val hasPermission = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    val hasPermission = permitted()
                     GuideAction(
-                        if (hasPermission) "Открыть камеру" else "Разрешить доступ к камере",
+                        if (hasPermission) "Открыть камеру" else "Продолжить в AR",
                         {
-                            if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            if (permitted()) {
                                 onCamera(guide)
                             } else {
-                                launcher.launch(Manifest.permission.CAMERA)
+                                launcher.launch(permissions)
                             }
                         },
                         style = ActionStyle.ACCENT, icon = Glyph.CAMERA, arrow = true, radius = 16,

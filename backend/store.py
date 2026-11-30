@@ -1,3 +1,5 @@
+import json
+from functools import lru_cache
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -204,6 +206,11 @@ def comparison(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
     }
 
 
+@lru_cache(maxsize=1)
+def ar_sites() -> dict:
+    return json.loads((PROJECT_ROOT / "backend/ar-sites.json").read_text(encoding="utf-8"))
+
+
 def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
     config = database.execute("""
         SELECT a.title, a.instruction, sign.path AS sign, target.path AS target
@@ -217,16 +224,23 @@ def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
         for view in monument_views(database, monument["id"])
         if view["model"] and media_file(view["model"])
     ]
+    sites = ar_sites()
+    placements = sites.get(monument["slug"], {})
     target = config["target"] if config else None
     tracking_url = media_url(target) if target and media_file(target) else None
     card = catalog_link("monuments", monument["slug"], monument["title"])["card"]
     return {
         "title": config["title"] if config else "Сравнение эпох",
-        "instruction": config["instruction"] if config else "Для этого памятника доступен просмотр без камеры.",
+        "instruction": "Рядом с памятником осмотрите окрестности через камеру." if placements else "Для этого памятника доступен просмотр без камеры.",
         "signPreview": media_url(config["sign"]) if config else None,
         "trackingTargetUrl": tracking_url,
         "modelUrl": models[0]["modelUrl"] if models else None,
-        "arAvailable": bool(tracking_url and models),
+        "placements": placements,
+        "arAvailable": any(
+            (site := placements.get(model["modelUrl"].rsplit("/", 1)[-1]))
+            and site["display"] == "historicalFootprint"
+            for model in models
+        ),
         "models": models,
         "fallback": {"label": "Смотреть без камеры", "url": f"{card}/comparison"},
     }

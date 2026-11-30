@@ -6,9 +6,10 @@ plugins {
 
 val catalogAssets = layout.buildDirectory.dir("generated/catalogAssets")
 val bundleCatalog by tasks.registering(Sync::class) {
-    from(rootProject.file("../backend/catalog.json"))
+    from(rootProject.file("../backend/catalog.json"), rootProject.file("../backend/ar-sites.json"))
     from(rootProject.file("../3dModeling")) {
-        include("Lazarus_1862_AR.glb", "Peter_Paul_Kozhevniki_XIX_v8.glb")
+        val sites = groovy.json.JsonSlurper().parse(rootProject.file("../backend/ar-sites.json")) as Map<*, *>
+        include(sites.values.flatMap { (it as Map<*, *>).keys.map(Any?::toString) })
         into("models")
     }
     from(rootProject.file("../backend/media")) {
@@ -33,6 +34,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        val arcoreKey = providers.environmentVariable("ARCORE_API_KEY").orElse(providers.gradleProperty("ARCORE_API_KEY")).getOrElse("")
+        manifestPlaceholders["arcoreKey"] = arcoreKey
+        buildConfigField("boolean", "GEOSPATIAL_CONFIGURED", arcoreKey.isNotBlank().toString())
         applicationId = "ru.winterunivercity.throughtheages"
         minSdk = if (mapKitEnabled) 26 else 24
         targetSdk = 36

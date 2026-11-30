@@ -68,7 +68,7 @@ internal data class ArGuide(
     val model: ChurchModel?,
 )
 
-internal data class ChurchModel(val asset: String, val label: String) : java.io.Serializable
+internal data class ChurchModel(val asset: String, val label: String, val site: ArSite?) : java.io.Serializable
 
 internal class GuideApi(context: Context) {
     private val assets = context.applicationContext.assets
@@ -132,22 +132,24 @@ internal class GuideApi(context: Context) {
     }
 
     suspend fun ar(path: String): ArGuide = document(path) {
+        val slug = path.substringBeforeLast("/").substringAfterLast("/")
+        val placements = optJSONObject("placements") ?: assets.open("ar-sites.json").bufferedReader().use { JSONObject(it.readText()).optJSONObject(slug) }
         val models = optJSONArray("models")?.items { getJSONObject(it) }.orEmpty()
-        val model = models.firstNotNullOfOrNull {
-            bundledModel(it.getString("modelUrl"), it.getString("label"))
+        val candidates = models.mapNotNull {
+            bundledModel(it.getString("modelUrl"), it.getString("label"), placements)
         }
         ArGuide(
             getJSONObject("fallback").getString("url"),
-            model ?: bundledModel(optString("modelUrl"), "Историческая реконструкция"),
+            candidates.firstOrNull { it.site != null } ?: candidates.firstOrNull() ?: bundledModel(optString("modelUrl"), "Историческая реконструкция", placements),
         )
     }
 
-    private fun bundledModel(url: String, label: String): ChurchModel? {
+    private fun bundledModel(url: String, label: String, placements: JSONObject?): ChurchModel? {
         val prefix = "/media/3dModeling/"
         if (!url.startsWith(prefix)) return null
         val filename = url.removePrefix(prefix)
         if (!filename.endsWith(".glb") || filename !in assets.list("models").orEmpty()) return null
-        return ChurchModel("models/$filename", label)
+        return ChurchModel("models/$filename", label, placements?.optJSONObject(filename)?.let(::parseArSite))
     }
 
     private suspend fun <T> document(path: String, parse: JSONObject.() -> T): T = withContext(Dispatchers.IO) {

@@ -61,6 +61,18 @@ class CatalogDatabaseTest(unittest.TestCase):
             with store.open_database(legacy_catalog) as database:
                 self.assertEqual(store.guide_map(database), expected)
 
+    def test_built_over_site_uses_historical_coordinates(self):
+        placements = {name: dict(site, condition="builtOver")
+                      for name, site in store.ar_sites()[LAZARUS].items()}
+        with store.open_database(DATABASE) as database, patch.object(
+            store, "ar_sites", return_value={LAZARUS: placements}
+        ):
+            monument = database.execute("SELECT * FROM monuments WHERE slug = ?", (LAZARUS,)).fetchone()
+            self.assertTrue(store.ar_guide(database, monument)["arAvailable"])
+            for site in placements.values():
+                site.update(display="nearbyPreview")
+            self.assertFalse(store.ar_guide(database, monument)["arAvailable"])
+
     def test_offline_catalog_contains_only_the_lazarus_marker(self):
         catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
         marker, = catalog["map"]["markers"]
@@ -242,7 +254,9 @@ class CatalogHttpTest(unittest.TestCase):
             with self.subTest(monument=monument):
                 card = self.get_json(f"{API}/monuments/{monument}")
                 ar = self.get_json(card["ar"])
-                self.assertIs(ar["arAvailable"], False)
+                self.assertIs(ar["arAvailable"], True)
+                site, = ar["placements"].values()
+                self.assertEqual((site["latitude"], site["longitude"]), GEOGRAPHIC_COORDINATES[monument])
                 self.assertIsNone(ar["trackingTargetUrl"])
                 self.assertTrue(ar["fallback"]["label"])
                 self.assertEqual(ar["fallback"]["url"], card["comparison"])

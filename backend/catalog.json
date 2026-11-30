@@ -1,11 +1,11 @@
 {
   "ar": {
     "title": "Откройте камеру",
-    "instruction": "Наведите камеру на метку у стенда.",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
     "signPreview": "/media/sign.jpg",
     "trackingTargetUrl": null,
     "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
-    "arAvailable": false,
+    "arAvailable": true,
     "models": [
       {
         "viewId": "xix",
