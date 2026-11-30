@@ -20,7 +20,14 @@ internal data class Marker(
     val latitude: Double?,
     val longitude: Double?,
     val thumbnail: String?,
-)
+) {
+    val mapLabel: String
+        get() = when (card.substringAfterLast('/')) {
+            "tserkov-lazarya" -> "Церковь Лазаря"
+            "tserkov-petra-i-pavla-v-kozhevnikah" -> "Церковь Петра и Павла"
+            else -> title
+        }
+}
 
 internal data class GuideMap(
     val title: String,
@@ -68,10 +75,18 @@ internal data class ArGuide(
     val model: ChurchModel?,
 )
 
-internal data class ChurchModel(val asset: String, val label: String) : java.io.Serializable
+internal data class ChurchModel(val asset: String, val label: String, val site: ArSite?, val localPlacement: Boolean = false,
+    val marker: MarkerAnchor? = null,
+    val useMarker: Boolean = false,
+) : java.io.Serializable
 
 internal class GuideApi(context: Context) {
     private val assets = context.applicationContext.assets
+    private val backendUrls = when {
+        BuildConfig.BACKEND_URL.isNotEmpty() -> listOf(BuildConfig.BACKEND_URL)
+        BuildConfig.DEBUG -> listOf("http://127.0.0.1:8080", "http://10.0.2.2:8080")
+        else -> emptyList()
+    }
 
     suspend fun map(path: String): GuideMap = document(path) {
         val route = getJSONObject("route")
@@ -132,22 +147,28 @@ internal class GuideApi(context: Context) {
     }
 
     suspend fun ar(path: String): ArGuide = document(path) {
+        val slug = path.substringBeforeLast("/").substringAfterLast("/")
+        val placements = optJSONObject("placements") ?: assets.open("ar-sites.json").bufferedReader().use { JSONObject(it.readText()).optJSONObject(slug) }
         val models = optJSONArray("models")?.items { getJSONObject(it) }.orEmpty()
-        val model = models.firstNotNullOfOrNull {
-            bundledModel(it.getString("modelUrl"), it.getString("label"))
+        val candidates = models.mapNotNull {
+            bundledModel(it.getString("modelUrl"), it.getString("label"), placements)
         }
         ArGuide(
             getJSONObject("fallback").getString("url"),
-            model ?: bundledModel(optString("modelUrl"), "Историческая реконструкция"),
+            candidates.firstOrNull { it.site != null } ?: candidates.firstOrNull() ?: bundledModel(optString("modelUrl"), "Историческая реконструкция", placements),
         )
     }
 
-    private fun bundledModel(url: String, label: String): ChurchModel? {
+    private fun bundledModel(url: String, label: String, placements: JSONObject?): ChurchModel? {
         val prefix = "/media/3dModeling/"
         if (!url.startsWith(prefix)) return null
         val filename = url.removePrefix(prefix)
         if (!filename.endsWith(".glb") || filename !in assets.list("models").orEmpty()) return null
-        return ChurchModel("models/$filename", label)
+        val marker = assets.open("marker-anchors.json").bufferedReader(Charsets.UTF_8).use {
+            JSONObject(it.readText()).optJSONObject(filename)?.let(MarkerAnchor::parse)
+        }
+        val asset = if (filename == "Lazarus_1862_AR.glb") "Lazarus_1862_AR_metric_estimate.glb" else filename
+        return ChurchModel("models/$asset", label, placements?.optJSONObject(filename)?.let(::parseArSite), marker = marker)
     }
 
     private suspend fun <T> document(path: String, parse: JSONObject.() -> T): T = withContext(Dispatchers.IO) {
@@ -157,41 +178,36 @@ internal class GuideApi(context: Context) {
         ) {
             throw IOException("Invalid catalog path")
         }
-        if (BuildConfig.DEBUG) {
+        for (backendUrl in backendUrls) {
             try {
-                val connection = URL("http://10.0.2.2:8080$path").openConnection() as HttpURLConnection
+                val connection = URL("$backendUrl$path").openConnection() as HttpURLConnection
                 try {
-                    connection.connectTimeout = 1_200
-                    connection.readTimeout = 2_500
+                    connection.connectTimeout = 2_000
+                    connection.readTimeout = 4_000
                     connection.instanceFollowRedirects = false
+                    connection.useCaches = false
                     val status = connection.responseCode
                     if (status != HttpURLConnection.HTTP_OK) throw IOException("HTTP $status")
                     val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use {
                         JSONObject(it.readText()).parse()
                     }
-                    Log.d("GuideApi", "GET $path: HTTP $status")
+                    Log.d("GuideApi", "GET $path: HTTP $status ($backendUrl)")
                     return@withContext response
                 } finally {
                     connection.disconnect()
                 }
-            } catch (_: IOException) {
-                Log.d("GuideApi", "Using bundled data for $path")
-            } catch (_: JSONException) {
-                Log.d("GuideApi", "Invalid API response for $path, using bundled data")
+            } catch (error: IOException) {
+                Log.d("GuideApi", "GET $path via $backendUrl failed: ${error.message}")
+            } catch (error: JSONException) {
+                Log.d("GuideApi", "Invalid API response for $path via $backendUrl: ${error.message}")
             }
         }
+        Log.d("GuideApi", "Using bundled data for $path")
         assets.open("catalog.json").bufferedReader(Charsets.UTF_8).use {
-            JSONObject(it.readText()).getJSONObject(catalogKey(path)).parse()
+            val entry = JSONObject(it.readText()).optJSONObject(path)
+                ?: throw IOException("Catalog entry unavailable offline: $path")
+            entry.parse()
         }
-    }
-
-    private fun catalogKey(path: String): String = when (path) {
-        "/api/v1/map" -> "map"
-        "/api/v1/monuments/tserkov-lazarya" -> "card"
-        "/api/v1/monuments/tserkov-lazarya/comparison" -> "comparison"
-        "/api/v1/monuments/tserkov-lazarya/source" -> "source"
-        "/api/v1/monuments/tserkov-lazarya/ar" -> "ar"
-        else -> throw IOException("Catalog entry unavailable offline")
     }
 }
 

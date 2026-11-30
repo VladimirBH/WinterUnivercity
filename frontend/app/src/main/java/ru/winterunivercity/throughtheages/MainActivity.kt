@@ -17,7 +17,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,9 +63,9 @@ class MainActivity : ComponentActivity() {
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                     ),
                 ) {
-                    ThroughTheAges { immersive, dimmed ->
+                    ThroughTheAges { immersive ->
                         val bars = WindowCompat.getInsetsController(window, window.decorView)
-                        bars.isAppearanceLightStatusBars = !immersive && !dimmed
+                        bars.isAppearanceLightStatusBars = !immersive
                         bars.isAppearanceLightNavigationBars = !immersive
                     }
                 }
@@ -84,16 +83,19 @@ private data class Destination(
     val path: String,
     val subject: Subject? = null,
     val model: ChurchModel? = null,
+    val preview: Boolean = false,
 ) : Serializable
 private data class CameraRequest(val arPath: String, val subject: Subject) : Serializable
 
 @Composable
-private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
+private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
     val context = LocalContext.current
     val api = remember(context) { GuideApi(context) }
     var navigation by rememberSaveable { mutableStateOf(arrayListOf(Destination(Screen.MAP, "/api/v1/map"))) }
+    var visitorLocation by remember { mutableStateOf<android.location.Location?>(null) }
     var cameraRequest by rememberSaveable { mutableStateOf<CameraRequest?>(null) }
 
+    val mapState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val destination = navigation.last()
     val parent = navigation.getOrNull(navigation.lastIndex - 1)
     val immersive = destination.screen == Screen.AR
@@ -111,7 +113,7 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
     }
 
     BackHandler(enabled = cameraRequest != null || navigation.size > 1, onBack = onBack)
-    SideEffect { updateBars(immersive, cameraRequest != null) }
+    SideEffect { updateBars(immersive) }
     val background = when {
         immersive -> Night
         destination.screen == Screen.MAP -> Card
@@ -123,7 +125,14 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
             val path = destination.path
             when (destination.screen) {
                 Screen.MAP -> GuideData(path, load = api::map) { map ->
-                    MapScreen(map) { open(Destination(Screen.MONUMENT, it)) }
+                    mapState.SaveableStateProvider(path) {
+                        MapScreen(map, api, visitorLocation, { visitorLocation = it },
+                            onOpen = { open(Destination(Screen.MONUMENT, it)) },
+                            onAr = { monument ->
+                                cameraRequest = CameraRequest(monument.ar, Subject(monument.title, monument.builtYear))
+                            },
+                        )
+                    }
                 }
                 Screen.MONUMENT -> GuideData(path, onBack, api::monument) { monument ->
                     val subject = Subject(monument.title, monument.builtYear)
@@ -138,6 +147,7 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                     ChurchArScreen(
                         subject.title, requireNotNull(destination.model), onBack,
                         onWithoutCamera = { openOffline(path, subject) },
+                        preview = destination.preview,
                     )
                 }
                 Screen.OFFLINE_COMPARISON -> GuideData(path, onBack, api::comparison) { comparison ->
@@ -165,6 +175,10 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                             open(Destination(Screen.AR, ar.fallbackUrl, request.subject, model))
                         }
                     },
+                    onPreview = { ar, model ->
+                        cameraRequest = null
+                        open(Destination(Screen.AR, ar.fallbackUrl, request.subject, model, preview = true))
+                    },
                     onWithoutCamera = { ar ->
                         cameraRequest = null
                         openOffline(ar.fallbackUrl, request.subject)
@@ -172,53 +186,11 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                 )
             }
         }
-        if (cameraRequest != null) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Scrim))
-        }
     }
 }
 
 @Composable
-private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
-    val first = map.markers.firstOrNull()
-    val geocodedMarkers = map.markers.filter { it.latitude != null && it.longitude != null }
-    var showSchematic by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().background(Paper).padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(map.title, color = Ink, fontSize = 33.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
-                Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 16.sp)
-            }
-            if (first != null) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(PaleYellow)
-                        .semantics { contentDescription = "Открыть памятник" }
-                        .clickable(role = Role.Button) { onOpen(first.card) },
-                    contentAlignment = Alignment.Center,
-                ) { GuideGlyph(Glyph.BRAND, Ink, Modifier.size(24.dp)) }
-            }
-        }
-        if (geocodedMarkers.isNotEmpty()) {
-            TextButton(
-                onClick = { showSchematic = !showSchematic },
-                modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
-            ) { Text(if (showSchematic) "Карта города" else "Схема маршрута") }
-        }
-        val mapModifier = Modifier.weight(1f).fillMaxWidth()
-        if (showSchematic || geocodedMarkers.isEmpty()) {
-            NeighborhoodMap(map, mapModifier, onOpen)
-        } else {
-            CityMap(geocodedMarkers, mapModifier, onOpen)
-        }
-        if (first != null) MonumentCard(first) { onOpen(first.card) }
-    }
-}
-
-@Composable
-private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: (String) -> Unit) {
+internal fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: (String) -> Unit) {
     BoxWithConstraints(modifier.background(Park)) {
         Image(
             painterResource(R.drawable.neighborhood_map), "Схема района Кожевники",
@@ -251,26 +223,33 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
             GuideGlyph(Glyph.COMPASS, Color(0xFF315547), Modifier.size(22.dp))
         }
         for (marker in map.markers) {
-            Box(
-                Modifier.offset(maxWidth * marker.position.x - 25.dp, maxHeight * marker.position.y - 62.dp)
-                    .size(50.dp, 62.dp).semantics { contentDescription = marker.title }
+            Column(
+                Modifier.offset(maxWidth * marker.position.x - 75.dp, maxHeight * marker.position.y - 62.dp)
+                    .width(150.dp).semantics { contentDescription = marker.title }
                     .clickable(role = Role.Button) { onMonumentClick(marker.card) },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    scale(size.width / 50f, size.height / 62f, Offset.Zero) {
-                        val pin = Path().apply {
-                            moveTo(25f, 61f)
-                            cubicTo(17f, 50f, 2f, 37f, 2f, 25f)
-                            cubicTo(2f, 12f, 12f, 1f, 25f, 1f)
-                            cubicTo(38f, 1f, 48f, 12f, 48f, 25f)
-                            cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
-                            close()
+                Box(Modifier.size(50.dp, 62.dp)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        scale(size.width / 50f, size.height / 62f, Offset.Zero) {
+                            val pin = Path().apply {
+                                moveTo(25f, 61f)
+                                cubicTo(17f, 50f, 2f, 37f, 2f, 25f)
+                                cubicTo(2f, 12f, 12f, 1f, 25f, 1f)
+                                cubicTo(38f, 1f, 48f, 12f, 48f, 25f)
+                                cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
+                                close()
+                            }
+                            drawPath(pin, Color.Black)
+                            drawPath(pin, Card, style = Stroke(width = 2.5f))
                         }
-                        drawPath(pin, Yellow)
-                        drawPath(pin, Card, style = Stroke(width = 2.5f))
                     }
+                    GuideGlyph(Glyph.CHURCH, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
                 }
-                GuideGlyph(Glyph.CHURCH, Ink, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
+                Text(
+                    marker.mapLabel, color = Ink, fontSize = 12.sp,
+                    modifier = Modifier.background(Card, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
         }
         map.routePoints.firstOrNull()?.let { start ->
@@ -296,25 +275,6 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
                 Text("50 м", color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
             }
         }
-    }
-}
-
-@Composable
-private fun MonumentCard(marker: Marker, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Park)
-        .clip(RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp)).background(Card)
-        .padding(start = 20.dp, end = 20.dp, top = 11.dp, bottom = 17.dp)) {
-        SheetHandle()
-        Spacer(Modifier.height(15.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            CatalogPhoto(marker.thumbnail, Modifier.size(77.dp).clip(RoundedCornerShape(8.dp)))
-            Column(Modifier.padding(start = 15.dp, top = 4.dp)) {
-                Text(marker.title, color = Ink, fontSize = 24.sp, lineHeight = 28.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-.65).sp)
-                Text(marker.subtitle, Modifier.padding(top = 5.dp), color = Muted, fontSize = 14.sp, lineHeight = 19.sp)
-            }
-        }
-        Spacer(Modifier.height(21.dp))
-        GuideAction("Открыть карточку", onOpen, ActionStyle.ACCENT, Glyph.CHURCH, arrow = true, radius = 16)
     }
 }
 

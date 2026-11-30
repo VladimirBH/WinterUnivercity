@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.PointF
 import android.net.Uri
+import android.util.AttributeSet
+import android.view.LayoutInflater
+import android.view.ViewOutlineProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,14 +47,14 @@ import java.lang.ref.WeakReference
 private const val YANDEX_MAPS_TERMS = "https://yandex.ru/legal/maps_termsofuse/"
 
 @Composable
-internal fun CityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: (String) -> Unit) {
+internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLocationTarget?, onMonumentClick: (String) -> Unit, route: MonumentRoute?) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val uriHandler = LocalUriHandler.current
     val monuments = remember(points) {
         points.mapNotNull { marker ->
             val latitude = marker.latitude ?: return@mapNotNull null
             val longitude = marker.longitude ?: return@mapNotNull null
-            YandexMonument(latitude, longitude, marker.title, marker.card)
+            YandexMonument(latitude, longitude, marker.mapLabel, marker.card)
         }
     }
     val mapUrl = remember(monuments) { yandexMapsUrl(monuments) }
@@ -65,6 +68,8 @@ internal fun CityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: 
                 view.onMonumentClick = onMonumentClick
                 view.bind(lifecycle)
                 view.setMonuments(monuments)
+                view.showLocation(location)
+                view.showRoute(route)
             },
         )
 
@@ -93,7 +98,7 @@ internal fun CityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: 
     }
 }
 
-private data class YandexMonument(val latitude: Double, val longitude: Double, val title: String, val card: String) {
+internal data class YandexMonument(val latitude: Double, val longitude: Double, val title: String, val card: String) {
     fun point() = Point(latitude, longitude)
 }
 
@@ -122,17 +127,41 @@ private object MapKitViewFactory {
         MapKitFactory.setApiKey(BuildConfig.MAPKIT_API_KEY)
     }
 
-    fun create(context: Context) = YandexGuideMapView(context)
+    fun create(context: Context) = LayoutInflater.from(context)
+        .inflate(R.layout.guide_yandex_map, null) as YandexGuideMapView
 }
 
-private class YandexGuideMapView(context: Context) : MapView(context), DefaultLifecycleObserver {
+internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapView(context, attrs), DefaultLifecycleObserver {
     var onMonumentClick: (String) -> Unit = {}
 
     private var lifecycle: Lifecycle? = null
     private var started = false
     private var monuments = emptyList<YandexMonument>()
     private var needsCameraFit = true
-    private val pinIcon = context.getDrawable(R.drawable.city_map_pin)!!.let { drawable ->
+    private var shownLocation: MapLocationTarget? = null
+    private val routeLayer = mapWindow.map.mapObjects.addCollection()
+    private var shownRoute: MonumentRoute? = null
+
+    fun showRoute(route: MonumentRoute?) {
+        if (shownRoute === route) return
+        shownRoute = route
+        routeLayer.clear()
+        if (route == null) return
+        val geometry = com.yandex.mapkit.geometry.Polyline(route.points.map { Point(it.latitude, it.longitude) })
+        routeLayer.addPolyline(geometry).apply {
+            setStrokeColor(0xFF375BE8.toInt())
+            setStrokeWidth(5f)
+        }
+        val map = mapWindow.map
+        map.move(map.cameraPosition(Geometry.fromPolyline(geometry)))
+    }
+
+    private val monumentLayer = mapWindow.map.mapObjects.addCollection()
+    private val locationLayer = mapWindow.map.mapObjects.addCollection()
+    private val pinIcon = icon(R.drawable.city_map_pin)
+    private val locationIcon by lazy { icon(R.drawable.user_location_pin) }
+
+    private fun icon(resource: Int) = requireNotNull(context.getDrawable(resource)).let { drawable ->
         val bitmap = Bitmap.createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, bitmap.width, bitmap.height)
         drawable.draw(Canvas(bitmap))
@@ -149,6 +178,8 @@ private class YandexGuideMapView(context: Context) : MapView(context), DefaultLi
     private val sizeReference = WeakReference(sizeListener)
 
     init {
+        outlineProvider = ViewOutlineProvider.BOUNDS
+        clipToOutline = true
         mapWindow.addSizeChangedListener(sizeReference)
     }
 
@@ -174,7 +205,7 @@ private class YandexGuideMapView(context: Context) : MapView(context), DefaultLi
     fun setMonuments(next: List<YandexMonument>) {
         if (next == monuments) return
         monuments = next
-        val markerLayer = mapWindow.map.mapObjects
+        val markerLayer = monumentLayer
         markerLayer.clear()
         val iconStyle = IconStyle().setAnchor(PointF(0.5f, 0.98f))
         val labelStyle = TextStyle().setPlacement(TextStyle.Placement.BOTTOM)
@@ -188,8 +219,23 @@ private class YandexGuideMapView(context: Context) : MapView(context), DefaultLi
                 addTapListener(markerTapReference)
             }
         }
-        needsCameraFit = true
+        needsCameraFit = shownLocation == null
         fitCamera(mapWindow.width(), mapWindow.height())
+    }
+
+    fun showLocation(location: MapLocationTarget?) {
+        if (location == null || shownLocation === location) return
+        shownLocation = location
+        needsCameraFit = false
+        val point = Point(location.latitude, location.longitude)
+        locationLayer.clear()
+        locationLayer.addPlacemark().apply {
+            geometry = point
+            setIcon(locationIcon, IconStyle().setAnchor(PointF(0.5f, 0.5f)))
+        }
+        val map = mapWindow.map
+        val camera = map.cameraPosition
+        if (location.recenter) map.move(CameraPosition(point, maxOf(16f, camera.zoom), camera.azimuth, camera.tilt))
     }
 
     fun release() {

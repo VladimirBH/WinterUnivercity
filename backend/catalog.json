@@ -1,11 +1,255 @@
 {
-  "ar": {
+  "/api/v1/map": {
+    "id": "sofiyskaya-storona",
+    "title": "Сквозь века",
+    "city": "Великий Новгород",
+    "coordinateSystem": "schematic-normalized-top-left",
+    "markers": [
+      {
+        "id": "tserkov-lazarya",
+        "title": "Церковь Лазаря",
+        "card": "/api/v1/monuments/tserkov-lazarya",
+        "subtitle": "Софийская сторона · XV век",
+        "thumbnail": "/media/today.jpg",
+        "complex": {
+          "id": "tserkvi-na-bredova-zverinoy",
+          "title": "Церкви на Бредова-Звериной",
+          "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+        },
+        "x": 0.48,
+        "y": 0.48,
+        "latitude": 58.533963,
+        "longitude": 31.278695
+      },
+      {
+        "id": "tserkov-petra-i-pavla-v-kozhevnikah",
+        "title": "Церковь Петра и Павла в Кожевниках",
+        "card": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah",
+        "subtitle": "Софийская сторона · XV век",
+        "thumbnail": "/media/peter-paul-today.jpg",
+        "complex": {
+          "id": "tserkvi-na-bredova-zverinoy",
+          "title": "Церкви на Бредова-Звериной",
+          "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+        },
+        "x": 0.64,
+        "y": 0.59,
+        "latitude": 58.533154,
+        "longitude": 31.278862
+      }
+    ],
+    "route": {
+      "id": "dve-tserkvi",
+      "title": "Две церкви на Софийской стороне",
+      "description": "Демонстрационная линия по схеме приложения. Положение второй точки и линия между остановками приблизительные.",
+      "url": "/api/v1/routes/dve-tserkvi",
+      "label": "Информационный стенд",
+      "map": "sofiyskaya-storona",
+      "coordinateSystem": "schematic-normalized-top-left",
+      "complex": {
+        "id": "tserkvi-na-bredova-zverinoy",
+        "title": "Церкви на Бредова-Звериной",
+        "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+      },
+      "points": [
+        [
+          0.74,
+          0.86
+        ],
+        [
+          0.64,
+          0.59
+        ],
+        [
+          0.48,
+          0.48
+        ]
+      ],
+      "stops": [
+        {
+          "position": 0,
+          "label": "Информационный стенд",
+          "x": 0.74,
+          "y": 0.86,
+          "monument": null
+        },
+        {
+          "position": 1,
+          "label": "Церковь Петра и Павла в Кожевниках",
+          "x": 0.64,
+          "y": 0.59,
+          "monument": {
+            "id": "tserkov-petra-i-pavla-v-kozhevnikah",
+            "title": "Церковь Петра и Павла в Кожевниках",
+            "card": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah"
+          }
+        },
+        {
+          "position": 2,
+          "label": "Церковь Лазаря",
+          "x": 0.48,
+          "y": 0.48,
+          "monument": {
+            "id": "tserkov-lazarya",
+            "title": "Церковь Лазаря",
+            "card": "/api/v1/monuments/tserkov-lazarya"
+          }
+        }
+      ]
+    },
+    "complex": null
+  },
+  "/api/v1/monuments/tserkov-lazarya": {
+    "id": "tserkov-lazarya",
+    "title": "Церковь Лазаря",
+    "card": "/api/v1/monuments/tserkov-lazarya",
+    "subtitle": "Софийская сторона · XV век",
+    "thumbnail": "/media/today.jpg",
+    "complex": {
+      "id": "tserkvi-na-bredova-zverinoy",
+      "title": "Церкви на Бредова-Звериной",
+      "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+    },
+    "ensemble": "Церкви на Бредова-Звериной",
+    "description": "Каменный храм псковско-новгородской школы. На месте виден контур фундамента.",
+    "address": "ул. Бредова-Звериная",
+    "hint": "Начните маршрут у информационного стенда.",
+    "builtYear": 1461,
+    "builtYearEnd": null,
+    "dismantledYear": 1859,
+    "buildings": [
+      {
+        "title": "Каменная церковь Лазаря XV века",
+        "builtYear": 1461,
+        "builtYearEnd": null,
+        "dismantledYear": 1859
+      },
+      {
+        "title": "Церковь Лазаря XIX века",
+        "builtYear": 1861,
+        "builtYearEnd": 1862,
+        "dismantledYear": 1935
+      }
+    ],
+    "comparison": "/api/v1/monuments/tserkov-lazarya/comparison",
+    "source": "/api/v1/monuments/tserkov-lazarya/source",
+    "sources": "/api/v1/monuments/tserkov-lazarya/sources",
+    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+  },
+  "/api/v1/monuments/tserkov-lazarya/comparison": {
+    "title": "Сравните облик",
+    "views": [
+      {
+        "id": "today",
+        "label": "Сегодня",
+        "title": "Контур фундамента",
+        "description": "Каменная выкладка отмечает место храма.",
+        "image": "/media/today.jpg",
+        "modelUrl": null,
+        "sources": [
+          {
+            "id": 3,
+            "title": "Контур церкви Лазаря и храм Петра и Павла на одном снимке",
+            "image": null,
+            "caption": "Вид с северо-востока, май 2024 года",
+            "credit": "Сергей Аванесов",
+            "collection": "",
+            "explanation": "Современный вид контура фундамента.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 10,
+            "referenceUrl": null
+          }
+        ]
+      },
+      {
+        "id": "xv",
+        "label": "XV век",
+        "title": "Храм в XV веке",
+        "description": "Возможный облик храма 1461 года.",
+        "image": "/media/3dModeling/Lazarus_1461_preview.png",
+        "modelUrl": null,
+        "sources": [
+          {
+            "id": 1,
+            "title": "Как восстановили облик",
+            "image": "/media/drawing.jpg",
+            "caption": "Фасад · план · разрез",
+            "credit": "Обмерный чертёж И. И. Горностаева",
+            "collection": "Музей при РАХ",
+            "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 7,
+            "referenceUrl": null
+          },
+          {
+            "id": 6,
+            "title": "Церковь Лазаря 1461 года на рисунке Н. А. Мартынова",
+            "image": null,
+            "caption": "Вид с юго-запада, середина XIX века",
+            "credit": "Н. А. Мартынов",
+            "collection": "И. В. Антипов, «Новгородская архитектура времени архиепископов Евфимия II и Ионы Отенского», с. 260",
+            "explanation": "Рисунок показывает внешний облик храма.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 3,
+            "referenceUrl": null
+          }
+        ]
+      },
+      {
+        "id": "xix",
+        "label": "XIX век",
+        "title": "Лазаревская церковь 1861–1862 годов",
+        "description": "Проектная реконструкция храма XIX века, снесённого в 1935 году.",
+        "image": "/media/3dModeling/Lazarus_1862_preview.png",
+        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
+        "sources": [
+          {
+            "id": 2,
+            "title": "Лазаревская церковь XIX века на архивной фотографии",
+            "image": null,
+            "caption": "Вид с юго-запада, 1900–1917 гг.",
+            "credit": "",
+            "collection": "Государственный каталог Музейного фонда РФ",
+            "explanation": "Архивный вид для сопоставления с реконструкцией.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 13,
+            "referenceUrl": "https://goskatalog.ru/portal/#/collections?id=27136418"
+          }
+        ]
+      }
+    ],
+    "source": "/api/v1/monuments/tserkov-lazarya/source",
+    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+  },
+  "/api/v1/monuments/tserkov-lazarya/source": {
+    "id": 1,
+    "title": "Как восстановили облик",
+    "image": "/media/drawing.jpg",
+    "caption": "Фасад · план · разрез",
+    "credit": "Обмерный чертёж И. И. Горностаева",
+    "collection": "Музей при РАХ",
+    "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно.",
+    "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+    "documentPage": 7,
+    "referenceUrl": null
+  },
+  "/api/v1/monuments/tserkov-lazarya/ar": {
     "title": "Откройте камеру",
-    "instruction": "Наведите камеру на метку у стенда.",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
     "signPreview": "/media/sign.jpg",
     "trackingTargetUrl": null,
     "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
-    "arAvailable": false,
+    "placements": {
+      "Lazarus_1862_AR.glb": {
+        "condition": "ruins",
+        "display": "historicalFootprint",
+        "latitude": 58.533963,
+        "longitude": 31.278695,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "arAvailable": true,
     "models": [
       {
         "viewId": "xix",
@@ -18,84 +262,138 @@
       "url": "/api/v1/monuments/tserkov-lazarya/comparison"
     }
   },
-  "card": {
-    "id": "tserkov-lazarya",
-    "title": "Церковь Лазаря",
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah": {
+    "id": "tserkov-petra-i-pavla-v-kozhevnikah",
+    "title": "Церковь Петра и Павла в Кожевниках",
+    "card": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah",
     "subtitle": "Софийская сторона · XV век",
-    "thumbnail": "/media/today.jpg",
-    "card": "/api/v1/monuments/tserkov-lazarya",
-    "ensemble": "Лазаревский монастырь",
-    "builtYear": 1461,
-    "dismantledYear": 1859,
-    "description": "Каменный храм псковско-новгородской школы. На месте виден контур фундамента.",
-    "address": "ул. Бредова-Звериная",
-    "hint": "Начните маршрут у информационного стенда.",
-    "comparison": "/api/v1/monuments/tserkov-lazarya/comparison",
-    "source": "/api/v1/monuments/tserkov-lazarya/source",
-    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+    "thumbnail": "/media/peter-paul-today.jpg",
+    "complex": {
+      "id": "tserkvi-na-bredova-zverinoy",
+      "title": "Церкви на Бредова-Звериной",
+      "card": "/api/v1/complexes/tserkvi-na-bredova-zverinoy"
+    },
+    "ensemble": "Церкви на Бредова-Звериной",
+    "description": "Сохранившийся каменный храм 1406 года. Его построили на средства жителей района кожевников.",
+    "address": "Великий Новгород, ул. Бредова-Звериная, д. 4",
+    "hint": null,
+    "builtYear": 1406,
+    "builtYearEnd": null,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Петра и Павла в Кожевниках",
+        "builtYear": 1406,
+        "builtYearEnd": null,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison",
+    "source": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source",
+    "sources": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/sources",
+    "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar"
   },
-  "comparison": {
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison": {
     "title": "Сравните облик",
     "views": [
       {
         "id": "today",
         "label": "Сегодня",
-        "title": "Контур фундамента",
-        "description": "Каменная выкладка отмечает место храма.",
-        "image": "/media/today.jpg"
+        "title": "Сохранившаяся церковь",
+        "description": "Каменный храм, построенный в 1406 году на Софийской стороне Великого Новгорода.",
+        "image": "/media/peter-paul-today.jpg",
+        "modelUrl": null,
+        "sources": [
+          {
+            "id": 3,
+            "title": "Контур церкви Лазаря и храм Петра и Павла на одном снимке",
+            "image": null,
+            "caption": "Вид с северо-востока, май 2024 года",
+            "credit": "Сергей Аванесов",
+            "collection": "",
+            "explanation": "Сохранившийся храм виден на дальнем плане.",
+            "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+            "documentPage": 10,
+            "referenceUrl": null
+          },
+          {
+            "id": 5,
+            "title": "История церкви Петра и Павла в Кожевниках",
+            "image": null,
+            "caption": "Год постройки и описание архитектуры",
+            "credit": "Новгородский музей-заповедник",
+            "collection": "",
+            "explanation": "Справочные сведения о сохранившемся здании.",
+            "documentUrl": null,
+            "documentPage": null,
+            "referenceUrl": "https://novgorodmuseum.ru/visit/sobytiya/nochnoj-fototur-v-cerkvi-petra-i-pavla-v-kozhevnikah"
+          },
+          {
+            "id": 7,
+            "title": "Современный вид церкви Петра и Павла в Кожевниках",
+            "image": "/media/peter-paul-today.jpg",
+            "caption": "Фотография от 2 августа 2009 года",
+            "credit": "Vadim Zhivotovsky · CC BY 3.0",
+            "collection": "Wikimedia Commons",
+            "explanation": "Фотография использована без изменений. Лицензия: https://creativecommons.org/licenses/by/3.0/",
+            "documentUrl": null,
+            "documentPage": null,
+            "referenceUrl": "https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D1%80%D0%BA%D0%BE%D0%B2%D1%8C_%D0%9F%D0%B5%D1%82%D1%80%D0%B0_%D0%B8_%D0%9F%D0%B0%D0%B2%D0%BB%D0%B0_%D0%B2_%D0%9A%D0%BE%D0%B6%D0%B5%D0%B2%D0%BD%D0%B8%D0%BA%D0%B0%D1%85%2C_02.08.2009_-_panoramio_%286%29.jpg"
+          }
+        ]
       },
       {
-        "id": "xv",
-        "label": "XV век",
-        "title": "Храм в XV веке",
-        "description": "Возможный облик храма 1461 года.",
-        "image": "/media/reconstruction.jpg"
+        "id": "xix",
+        "label": "XIX век",
+        "title": "Церковь Петра и Павла в XIX веке",
+        "description": "Проектная реконструкция облика храма в XIX веке. Превью подготовлено для более ранней версии модели.",
+        "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v2_preview.jpg",
+        "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb",
+        "sources": []
       }
     ],
-    "source": "/api/v1/monuments/tserkov-lazarya/source",
-    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+    "source": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source",
+    "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar"
   },
-  "map": {
-    "title": "Сквозь века",
-    "city": "Великий Новгород",
-    "coordinateSystem": "schematic-normalized-top-left",
-    "markers": [
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source": {
+    "id": 4,
+    "title": "Церковь Петра и Павла в Кожевниках",
+    "image": null,
+    "caption": "Карточка памятника и адрес",
+    "credit": "Новгородский музей-заповедник",
+    "collection": "",
+    "explanation": "Музейная карточка указывает местоположение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://novgorodmuseum.ru/muzei/cerkov-petra-i-pavla-v-kozhevnikah"
+  },
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb",
+    "placements": {
+      "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+        "condition": "surviving",
+        "display": "historicalFootprint",
+        "latitude": 58.533154,
+        "longitude": 31.278862,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "arAvailable": true,
+    "models": [
       {
-        "id": "tserkov-lazarya",
-        "title": "Церковь Лазаря",
-        "subtitle": "Софийская сторона · XV век",
-        "thumbnail": "/media/today.jpg",
-        "card": "/api/v1/monuments/tserkov-lazarya",
-        "x": 0.48,
-        "y": 0.48,
-        "latitude": 58.533963,
-        "longitude": 31.278695
+        "viewId": "xix",
+        "label": "XIX век",
+        "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb"
       }
     ],
-    "route": {
-      "label": "Начало маршрута",
-      "points": [
-        [
-          0.74,
-          0.86
-        ],
-        [
-          0.64,
-          0.56
-        ],
-        [
-          0.48,
-          0.48
-        ]
-      ]
+    "fallback": {
+      "label": "Смотреть без камеры",
+      "url": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison"
     }
-  },
-  "source": {
-    "title": "Как восстановили облик",
-    "image": "/media/drawing.jpg",
-    "caption": "Фасад · план · разрез",
-    "credit": "Обмерный чертёж И. И. Горностаева",
-    "collection": "Музей при РАХ",
-    "explanation": "План и разрез помогли восстановить форму и пропорции. Детали кровли и главы в модели показаны предположительно."
   }
 }

@@ -4,6 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 @Composable
-internal fun CityMap(points: List<Marker>, modifier: Modifier, onMonumentClick: (String) -> Unit) {
-    OpenStreetMap(points, modifier, onMonumentClick)
+internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLocationTarget?, onMonumentClick: (String) -> Unit, route: MonumentRoute?) {
+    OpenStreetMap(points, modifier, location, onMonumentClick, route)
 }
