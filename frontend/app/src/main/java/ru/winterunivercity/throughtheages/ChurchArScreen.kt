@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -41,25 +42,31 @@ internal fun ChurchArScreen(
 ) {
     var status by remember(model) { mutableStateOf("Загружаем 3D-модель…") }
     var local by rememberSaveable(model.url) { mutableStateOf(model.localPlacement || !BuildConfig.GEOSPATIAL_CONFIGURED) }
-    Column(Modifier.fillMaxSize().background(Night)) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            ChurchCameraScene(model, local, onFallback = { local = true }, onStatus = { status = it })
-            CameraHeaderShade()
-            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 25.dp)) {
-                GuideHeader(title, onBack, dark = true)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
+        val compact = maxHeight < 660.dp || maxWidth < 360.dp
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                ChurchCameraScene(model, local, onFallback = { local = true }, onStatus = { status = it })
+                CameraHeaderShade()
+                Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    GuideHeader(title, onBack, dark = true)
+                }
+                model.site?.let { site ->
+                    ArMiniMap(site, compact, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                }
             }
-        }
-        Column(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .background(Night).windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 22.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Реконструкция в AR", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 29.sp)
-            Text(status, color = NightText, fontSize = 14.sp, lineHeight = 20.sp)
-            if (!model.useMarker && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
-            GuideAction("Смотреть без камеры", onWithoutCamera, ActionStyle.DARK_OUTLINE)
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .background(Night).windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Реконструкция в AR", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 22.sp)
+                Text(status, color = NightText, fontSize = 14.sp, lineHeight = 20.sp)
+                if (!model.useMarker && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
+                GuideAction("Смотреть без камеры", onWithoutCamera, ActionStyle.DARK_OUTLINE)
+            }
         }
     }
 }

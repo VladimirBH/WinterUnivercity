@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,17 +74,18 @@ internal fun OfflineComparisonScreen(
     monumentTitle: String,
     onBack: () -> Unit,
     onSource: () -> Unit,
-    onCamera: () -> Unit,
+    onCamera: (() -> Unit)?,
 ) {
     GuidePage {
         GuideHeader("Сравнение эпох", onBack)
-        Spacer(Modifier.height(19.dp))
-        Text(comparison.title, color = Ink, fontSize = 34.sp, lineHeight = 40.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
+        Spacer(Modifier.height(16.dp))
+        Text(comparison.title, Modifier.semantics { heading() }, color = Ink, fontSize = 34.sp, lineHeight = 40.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
+        Spacer(Modifier.height(4.dp))
         Text(monumentTitle, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(20.dp))
         comparison.eras.forEachIndexed { index, era ->
             if (index > 0) Spacer(Modifier.height(12.dp))
-            BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))) {
+            BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))) {
                 val tileWidth = maxWidth
                 val height = tileWidth * (if (era.id == "today") (190f / 350f) else (239f / 350f))
                 val today = era.id == "today"
@@ -108,11 +111,10 @@ internal fun OfflineComparisonScreen(
                 )
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
         GuideAction("Как восстановили облик", onSource, icon = Glyph.DOCUMENT, arrow = true)
         Spacer(Modifier.height(10.dp))
-        GuideAction("Попробовать с камерой", onCamera, ActionStyle.OUTLINE, icon = Glyph.CAMERA, height = 54)
+        if (onCamera != null) GuideAction("Попробовать с камерой", onCamera, ActionStyle.OUTLINE, icon = Glyph.CAMERA, height = 54)
     }
 }
 
@@ -127,18 +129,18 @@ internal fun HistoricalSourceScreen(
     val lazarusDrawing = source.image == "/media/drawing.jpg"
     GuidePage {
         GuideHeader("Источники", onBack, centered = true)
-        Spacer(Modifier.height(21.dp))
+        Spacer(Modifier.height(16.dp))
         Text(attribution, color = Ink, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-        Spacer(Modifier.height(14.dp))
-        val heading = if (source.title == "Как восстановили облик") "Как восстановили\nоблик" else source.title
-        Text(heading, color = Ink, fontSize = 36.sp, lineHeight = 41.sp, fontFamily = GuideArchiveFont, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(17.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(source.title, Modifier.semantics { heading() }, color = Ink, fontSize = 32.sp,
+            lineHeight = 37.sp, fontFamily = GuideArchiveFont, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
         val mount = RoundedCornerShape(18.dp)
         val frame = RoundedCornerShape(4.dp)
         Column(
             Modifier.fillMaxWidth().clip(mount).background(Color(0xFFF0E6D5))
                 .border(1.dp, Color(0xFFDFD2BE), mount)
-                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         ) {
             if (source.image != null) {
                 CatalogPhoto(
@@ -150,17 +152,17 @@ internal fun HistoricalSourceScreen(
                 )
                 Spacer(Modifier.height(18.dp))
             }
-            Text(source.caption.uppercase(Locale.ROOT), Modifier.padding(start = 4.dp), color = Muted, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
+            Text(source.caption, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(15.dp))
-        Column(Modifier.padding(horizontal = 2.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             Text(source.credit, color = Ink, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(5.dp))
             val collection = if (lazarusDrawing) {
                 "1850–1860-е годы · ${source.collection}\nГоскаталог № 18451467"
             } else source.collection
             if (collection.isNotBlank()) Text(collection, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
-            Spacer(Modifier.height(17.dp))
+            Spacer(Modifier.height(16.dp))
             HorizontalDivider(color = Border)
             Spacer(Modifier.height(15.dp))
             Text(if (lazarusDrawing) "Что видно на чертеже" else "Об источнике", color = Ink, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)

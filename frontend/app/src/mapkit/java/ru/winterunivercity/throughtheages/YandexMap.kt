@@ -47,7 +47,7 @@ import java.lang.ref.WeakReference
 private const val YANDEX_MAPS_TERMS = "https://yandex.ru/legal/maps_termsofuse/"
 
 @Composable
-internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLocationTarget?, onMonumentClick: (String) -> Unit) {
+internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLocationTarget?, onMonumentClick: (String) -> Unit, route: MonumentRoute?) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val uriHandler = LocalUriHandler.current
     val monuments = remember(points) {
@@ -69,6 +69,7 @@ internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLoca
                 view.bind(lifecycle)
                 view.setMonuments(monuments)
                 view.showLocation(location)
+                view.showRoute(route)
             },
         )
 
@@ -138,6 +139,23 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
     private var monuments = emptyList<YandexMonument>()
     private var needsCameraFit = true
     private var shownLocation: MapLocationTarget? = null
+    private val routeLayer = mapWindow.map.mapObjects.addCollection()
+    private var shownRoute: MonumentRoute? = null
+
+    fun showRoute(route: MonumentRoute?) {
+        if (shownRoute === route) return
+        shownRoute = route
+        routeLayer.clear()
+        if (route == null) return
+        val geometry = com.yandex.mapkit.geometry.Polyline(route.points.map { Point(it.latitude, it.longitude) })
+        routeLayer.addPolyline(geometry).apply {
+            setStrokeColor(0xFF375BE8.toInt())
+            setStrokeWidth(5f)
+        }
+        val map = mapWindow.map
+        map.move(map.cameraPosition(Geometry.fromPolyline(geometry)))
+    }
+
     private val monumentLayer = mapWindow.map.mapObjects.addCollection()
     private val locationLayer = mapWindow.map.mapObjects.addCollection()
     private val pinIcon = icon(R.drawable.city_map_pin)
@@ -217,7 +235,7 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
         }
         val map = mapWindow.map
         val camera = map.cameraPosition
-        map.move(CameraPosition(point, location.zoom.toFloat(), camera.azimuth, camera.tilt))
+        if (location.recenter) map.move(CameraPosition(point, location.zoom.toFloat(), camera.azimuth, camera.tilt))
     }
 
     fun release() {

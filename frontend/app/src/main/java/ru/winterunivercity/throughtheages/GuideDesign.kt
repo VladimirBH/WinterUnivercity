@@ -2,6 +2,9 @@ package ru.winterunivercity.throughtheages
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +30,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -81,9 +86,19 @@ internal enum class ActionStyle { FILLED, OUTLINE, ACCENT, DARK_OUTLINE, PLAIN }
 internal fun GuidePage(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewportHeight = maxHeight
+        val scroll = rememberScrollState()
+        val indicator by animateFloatAsState(if (scroll.isScrollInProgress) 0.45f else 0f, label = "scrollIndicator")
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .heightIn(min = viewportHeight).padding(start = 20.dp, end = 20.dp, top = 25.dp, bottom = 16.dp),
+            Modifier.fillMaxWidth().drawWithContent {
+                drawContent()
+                if (indicator > 0f && scroll.maxValue > 0) {
+                    val thumb = size.height * size.height / (size.height + scroll.maxValue)
+                    val top = (size.height - thumb) * scroll.value / scroll.maxValue
+                    val x = size.width - 3.dp.toPx()
+                    drawLine(Ink.copy(alpha = indicator), Offset(x, top), Offset(x, top + thumb), 2.dp.toPx())
+                }
+            }.verticalScroll(scroll)
+                .heightIn(min = viewportHeight).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             content = content,
         )
     }
@@ -91,24 +106,24 @@ internal fun GuidePage(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun GuideHeader(label: String, onBack: () -> Unit, centered: Boolean = false, dark: Boolean = false) {
-    Box(Modifier.fillMaxWidth().height(44.dp)) {
-        if (centered) {
-            Text(label, Modifier.align(Alignment.Center), color = if (dark) OnNight else Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        } else {
-            Text(
-                label, Modifier.align(Alignment.CenterStart).padding(start = 56.dp),
-                color = if (dark) OnNight else Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            )
-        }
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+        Text(
+            label,
+            Modifier.fillMaxWidth().padding(start = 60.dp, end = if (centered) 60.dp else 0.dp),
+            color = if (dark) OnNight else Ink,
+            fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
         BackArrow(onBack, dark)
     }
 }
 
 @Composable
 internal fun BackArrow(onBack: () -> Unit, dark: Boolean = false) {
-    val shape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(14.dp)
     Box(
-        Modifier.size(44.dp).clip(shape)
+        Modifier.size(48.dp).clip(shape)
             .background(if (dark) Night.copy(alpha = .88f) else Card)
             .border(1.dp, if (dark) NightBorder else Border, shape)
             .semantics { contentDescription = "Назад" }
@@ -124,7 +139,7 @@ internal fun GuideAction(
     style: ActionStyle = ActionStyle.FILLED,
     icon: Glyph? = null,
     arrow: Boolean = false,
-    radius: Int = 9,
+    radius: Int = 14,
     height: Int = 52,
 ) {
     val background = when (style) {
@@ -140,7 +155,7 @@ internal fun GuideAction(
     val foreground = if (style == ActionStyle.FILLED || style == ActionStyle.DARK_OUTLINE) OnNight else Ink
     val shape = RoundedCornerShape(radius.dp)
     Box(
-        Modifier.fillMaxWidth().heightIn(min = height.dp).clip(shape).background(background)
+        Modifier.fillMaxWidth().heightIn(min = height.coerceAtLeast(48).dp).clip(shape).background(background)
             .border(1.dp, outline, shape).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,

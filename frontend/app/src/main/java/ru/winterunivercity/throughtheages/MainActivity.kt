@@ -17,7 +17,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +49,13 @@ private val Park = Color(0xFFEDF2EA)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        var systemSplashExited by mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null) {
+            splashScreen.setOnExitAnimationListener { splashView ->
+                splashView.remove()
+                systemSplashExited = true
+            }
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -63,10 +70,18 @@ class MainActivity : ComponentActivity() {
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                     ),
                 ) {
-                    ThroughTheAges { immersive, dimmed ->
-                        val bars = WindowCompat.getInsetsController(window, window.decorView)
-                        bars.isAppearanceLightStatusBars = !immersive && !dimmed
-                        bars.isAppearanceLightNavigationBars = !immersive
+                    var showSplash by remember { mutableStateOf(savedInstanceState == null) }
+                    Box(Modifier.fillMaxSize()) {
+                        Box(if (showSplash) Modifier.semantics { hideFromAccessibility() } else Modifier) {
+                            ThroughTheAges { immersive ->
+                                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                                bars.isAppearanceLightStatusBars = !immersive
+                                bars.isAppearanceLightNavigationBars = !immersive
+                            }
+                        }
+                        if (showSplash) {
+                            LaunchSplash(systemSplashExited = systemSplashExited, onFinished = { showSplash = false })
+                        }
                     }
                 }
             }
@@ -86,12 +101,14 @@ private data class Destination(
 ) : Serializable
 
 @Composable
-private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
+private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
     val context = LocalContext.current
     val api = remember(context) { GuideApi(context) }
     var navigation by rememberSaveable { mutableStateOf(arrayListOf(Destination(Screen.MAP, "/api/v1/map"))) }
+    var visitorLocation by remember { mutableStateOf<android.location.Location?>(null) }
     var cameraRequest by rememberSaveable { mutableStateOf<ChurchModel?>(null) }
 
+    val mapState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val destination = navigation.last()
     val parent = navigation.getOrNull(navigation.lastIndex - 1)
     val immersive = destination.screen == Screen.AR
@@ -107,7 +124,7 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
     }
 
     BackHandler(enabled = cameraRequest != null || navigation.size > 1, onBack = onBack)
-    SideEffect { updateBars(immersive, cameraRequest != null) }
+    SideEffect { updateBars(immersive) }
     val background = when {
         immersive -> Night
         destination.screen == Screen.MAP -> Card
@@ -119,7 +136,14 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
             val path = destination.path
             when (destination.screen) {
                 Screen.MAP -> GuideData(path, load = api::map) { map ->
-                    MapScreen(map) { open(Destination(Screen.MONUMENT, it)) }
+                    mapState.SaveableStateProvider(path) {
+                        MapScreen(map, api, visitorLocation, { visitorLocation = it },
+                            onOpen = { open(Destination(Screen.MONUMENT, it)) },
+                            onAr = { monument ->
+                                open(Destination(Screen.ERAS, monument.ar, Subject(monument.title, monument.builtYear)))
+                            },
+                        )
+                    }
                 }
                 Screen.MONUMENT -> GuideData(path, onBack, api::monument) { monument ->
                     val subject = Subject(monument.title, monument.builtYear)
@@ -196,49 +220,11 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                 )
             }
         }
-        if (cameraRequest != null) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Scrim))
-        }
     }
 }
 
 @Composable
-private fun MapScreen(map: GuideMap, onOpen: (String) -> Unit) {
-    val geocodedMarkers = map.markers.filter { it.latitude != null && it.longitude != null }
-    var showSchematic by rememberSaveable { mutableStateOf(false) }
-    var selectedPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = map.markers.firstOrNull { it.card == selectedPath }
-    val selectMonument: (String) -> Unit = { selectedPath = it }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().background(Paper).padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(map.title, color = Ink, fontSize = 33.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
-                Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 16.sp)
-            }
-        }
-        if (geocodedMarkers.isNotEmpty()) {
-            TextButton(
-                onClick = { showSchematic = !showSchematic },
-                modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
-            ) { Text(if (showSchematic) "Карта города" else "Схема маршрута") }
-        }
-        val mapModifier = Modifier.weight(1f).fillMaxWidth()
-        if (showSchematic || geocodedMarkers.isEmpty()) {
-            NeighborhoodMap(map, mapModifier, selectMonument)
-        } else {
-            LocatedCityMap(geocodedMarkers, mapModifier, selectMonument)
-        }
-        if (selected != null) {
-            MonumentCard(selected, onClose = { selectedPath = null }, onOpen = { onOpen(selected.card) })
-        }
-    }
-}
-
-@Composable
-private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: (String) -> Unit) {
+internal fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: (String) -> Unit) {
     BoxWithConstraints(modifier.background(Park)) {
         Image(
             painterResource(R.drawable.neighborhood_map), "Схема района Кожевники",
@@ -312,24 +298,6 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
                 Text("50 м", color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
             }
         }
-    }
-}
-
-@Composable
-private fun MonumentCard(marker: Marker, onClose: () -> Unit, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Park)
-        .clip(RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp)).background(Card)
-        .padding(start = 20.dp, end = 20.dp, top = 11.dp, bottom = 17.dp)) {
-        TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text("Свернуть") }
-        Row(verticalAlignment = Alignment.Top) {
-            CatalogPhoto(marker.thumbnail, Modifier.size(77.dp).clip(RoundedCornerShape(8.dp)))
-            Column(Modifier.padding(start = 15.dp, top = 4.dp)) {
-                Text(marker.title, color = Ink, fontSize = 24.sp, lineHeight = 28.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-.65).sp)
-                Text(marker.subtitle, Modifier.padding(top = 5.dp), color = Muted, fontSize = 14.sp, lineHeight = 19.sp)
-            }
-        }
-        Spacer(Modifier.height(21.dp))
-        GuideAction("Открыть карточку", onOpen, ActionStyle.ACCENT, Glyph.DOCUMENT, arrow = true, radius = 16)
     }
 }
 
