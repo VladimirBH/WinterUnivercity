@@ -72,6 +72,7 @@ internal enum class Glyph(val drawable: Int) {
     LEFT(R.drawable.icon_left),
     RIGHT(R.drawable.icon_right),
     CAMERA(R.drawable.icon_camera),
+    AR_LANDMARK(R.drawable.icon_ar_landmark),
     SCAN(R.drawable.icon_scan),
     DOCUMENT(R.drawable.icon_document),
     BRAND(R.drawable.icon_brand_header),

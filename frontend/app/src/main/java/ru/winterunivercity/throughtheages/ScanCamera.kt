@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,8 +84,11 @@ internal fun CameraRequestSheet(
                 .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).background(PaleYellow, CircleShape), contentAlignment = Alignment.Center) {
-                    GuideGlyph(Glyph.CAMERA, Ink, Modifier.size(22.dp))
+                Box(
+                    Modifier.size(44.dp).background(PaleYellow, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    GuideGlyph(Glyph.AR_LANDMARK, Ink, Modifier.size(32.dp))
                 }
                 Text("Как посмотреть реконструкцию", Modifier.weight(1f).semantics { heading() },
                     color = Ink, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, fontFamily = GuideHeadingFont)
