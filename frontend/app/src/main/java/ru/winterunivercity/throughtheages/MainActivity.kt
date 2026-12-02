@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -75,7 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MAP, MONUMENT, AR, OFFLINE_COMPARISON, SOURCE }
+private enum class Screen { MAP, MONUMENT, ERAS, AR, MODEL, OFFLINE_COMPARISON, SOURCE, DETAIL_QUEST }
 private data class Subject(val title: String, val builtYear: Int?) : Serializable {
     val attribution get() = title.uppercase(Locale.ROOT) + (builtYear?.let { " · $it" } ?: "")
 }
@@ -85,14 +84,13 @@ private data class Destination(
     val subject: Subject? = null,
     val model: ChurchModel? = null,
 ) : Serializable
-private data class CameraRequest(val arPath: String, val subject: Subject) : Serializable
 
 @Composable
 private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
     val context = LocalContext.current
     val api = remember(context) { GuideApi(context) }
     var navigation by rememberSaveable { mutableStateOf(arrayListOf(Destination(Screen.MAP, "/api/v1/map"))) }
-    var cameraRequest by rememberSaveable { mutableStateOf<CameraRequest?>(null) }
+    var cameraRequest by rememberSaveable { mutableStateOf<ChurchModel?>(null) }
 
     val destination = navigation.last()
     val parent = navigation.getOrNull(navigation.lastIndex - 1)
@@ -104,10 +102,8 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
     fun open(next: Destination) {
         navigation = ArrayList(navigation + next)
     }
-    fun openOffline(path: String, subject: Subject) {
-        val screen = Destination(Screen.OFFLINE_COMPARISON, path, subject)
-        val previous = if (navigation.last().screen == Screen.AR) navigation.dropLast(1) else navigation
-        navigation = ArrayList(if (previous.last() == screen) previous else previous + screen)
+    fun replace(next: Destination) {
+        navigation = ArrayList(navigation.dropLast(1) + next)
     }
 
     BackHandler(enabled = cameraRequest != null || navigation.size > 1, onBack = onBack)
@@ -129,45 +125,73 @@ private fun ThroughTheAges(updateBars: (Boolean, Boolean) -> Unit) {
                     val subject = Subject(monument.title, monument.builtYear)
                     MonumentDetails(
                         monument, onBack,
-                        onAr = { cameraRequest = CameraRequest(monument.ar, subject) },
+                        onAr = { open(Destination(Screen.ERAS, monument.ar, subject)) },
                         onSource = { open(Destination(Screen.SOURCE, monument.source, subject)) },
+                        onQuest = monument.detailQuest?.let { questPath ->
+                            { open(Destination(Screen.DETAIL_QUEST, questPath, subject)) }
+                        },
+                    )
+                }
+                Screen.ERAS -> GuideData(path, onBack, api::ar) { guide ->
+                    val subject = requireNotNull(destination.subject)
+                    val selected = guide.models.firstOrNull { it.viewId == destination.model?.viewId }
+                        ?: guide.models.firstOrNull { it.site != null || it.marker != null }
+                        ?: guide.models.firstOrNull()
+                    ReconstructionErasScreen(
+                        subject.title, guide.models, selected, onBack,
+                        onSelect = { replace(destination.copy(model = it)) },
+                        onCamera = { cameraRequest = it },
+                        onModel = { open(Destination(Screen.MODEL, path, subject, it)) },
+                        onComparison = {
+                            val comparison = Destination(Screen.OFFLINE_COMPARISON, guide.fallbackUrl, subject)
+                            if (parent == comparison) onBack() else open(comparison)
+                        },
                     )
                 }
                 Screen.AR -> {
                     val subject = requireNotNull(destination.subject)
                     ChurchArScreen(
                         subject.title, requireNotNull(destination.model), onBack,
-                        onWithoutCamera = { openOffline(path, subject) },
+                        onWithoutCamera = { replace(destination.copy(screen = Screen.MODEL)) },
                     )
                 }
+                Screen.MODEL -> ReconstructionModelScreen(
+                    requireNotNull(destination.subject).title, requireNotNull(destination.model), onBack,
+                )
                 Screen.OFFLINE_COMPARISON -> GuideData(path, onBack, api::comparison) { comparison ->
                     val subject = requireNotNull(destination.subject)
                     OfflineComparisonScreen(
                         comparison, subject.title, onBack,
                         onSource = { open(Destination(Screen.SOURCE, comparison.source, subject)) },
-                        onCamera = { cameraRequest = CameraRequest(comparison.ar, subject) },
+                        onCamera = {
+                            if (parent?.screen == Screen.ERAS && parent.path == comparison.ar) onBack()
+                            else open(Destination(Screen.ERAS, comparison.ar, subject))
+                        },
                     )
                 }
                 Screen.SOURCE -> GuideData(path, onBack, api::source) { source ->
                     HistoricalSourceScreen(
                         source, requireNotNull(destination.subject).attribution,
-                        parent?.screen == Screen.OFFLINE_COMPARISON, onBack,
+                        onBack = onBack,
+                        onHome = { navigation = arrayListOf(navigation.first()) },
                     )
+                }
+                Screen.DETAIL_QUEST -> GuideData(path, onBack, api::detailQuest) { quest ->
+                    DetailQuestScreen(path, requireNotNull(destination.subject).title, quest, onBack)
                 }
             }
             cameraRequest?.let { request ->
+                val subject = requireNotNull(destination.subject)
                 CameraRequestSheet(
-                    request.arPath, api,
+                    request,
                     onDismiss = { cameraRequest = null },
-                    onCamera = { ar ->
-                        ar.model?.let { model ->
-                            cameraRequest = null
-                            open(Destination(Screen.AR, ar.fallbackUrl, request.subject, model))
-                        }
-                    },
-                    onWithoutCamera = { ar ->
+                    onCamera = { model ->
                         cameraRequest = null
-                        openOffline(ar.fallbackUrl, request.subject)
+                        open(Destination(Screen.AR, path, subject, model))
+                    },
+                    onWithoutCamera = {
+                        cameraRequest = null
+                        open(Destination(Screen.MODEL, path, subject, request))
                     },
                 )
             }
@@ -253,23 +277,12 @@ private fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick: 
                     .clickable(role = Role.Button) { onMonumentClick(marker.card) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(50.dp, 62.dp)) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        scale(size.width / 50f, size.height / 62f, Offset.Zero) {
-                            val pin = Path().apply {
-                                moveTo(25f, 61f)
-                                cubicTo(17f, 50f, 2f, 37f, 2f, 25f)
-                                cubicTo(2f, 12f, 12f, 1f, 25f, 1f)
-                                cubicTo(38f, 1f, 48f, 12f, 48f, 25f)
-                                cubicTo(48f, 37f, 33f, 50f, 25f, 61f)
-                                close()
-                            }
-                            drawPath(pin, Yellow)
-                            drawPath(pin, Card, style = Stroke(width = 2.5f))
-                        }
-                    }
-                    GuideGlyph(Glyph.CHURCH, Ink, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(23.dp))
-                }
+                Image(
+                    painterResource(R.drawable.city_map_pin),
+                    contentDescription = null,
+                    modifier = Modifier.size(50.dp, 62.dp),
+                    contentScale = ContentScale.FillBounds,
+                )
                 Text(
                     marker.mapLabel, color = Ink, fontSize = 12.sp,
                     modifier = Modifier.background(Card, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -316,7 +329,7 @@ private fun MonumentCard(marker: Marker, onClose: () -> Unit, onOpen: () -> Unit
             }
         }
         Spacer(Modifier.height(21.dp))
-        GuideAction("Открыть карточку", onOpen, ActionStyle.ACCENT, Glyph.CHURCH, arrow = true, radius = 16)
+        GuideAction("Открыть карточку", onOpen, ActionStyle.ACCENT, Glyph.DOCUMENT, arrow = true, radius = 16)
     }
 }
 
@@ -329,8 +342,8 @@ internal fun ColumnScope.SheetHandle() {
 internal fun MonumentYears(built: Int?, dismantled: Int?) {
     if (built == null && dismantled == null) return
     Row(Modifier.fillMaxWidth()) {
-        if (built != null) MonumentYear(built, "Построена", Modifier.fillMaxWidth(.437f))
-        if (dismantled != null) MonumentYear(dismantled, "Разобрана")
+        if (built != null) MonumentYear(built, "Год постройки", Modifier.fillMaxWidth(.437f))
+        if (dismantled != null) MonumentYear(dismantled, "Год разборки")
     }
 }
 
@@ -343,9 +356,15 @@ private fun MonumentYear(year: Int, label: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun MonumentDetails(monument: Monument, onBack: () -> Unit, onAr: () -> Unit, onSource: () -> Unit) {
+private fun MonumentDetails(
+    monument: Monument,
+    onBack: () -> Unit,
+    onAr: () -> Unit,
+    onSource: () -> Unit,
+    onQuest: (() -> Unit)?,
+) {
     GuidePage {
-        GuideHeader("О памятнике", onBack)
+        GuideHeader("Об объекте", onBack)
         Spacer(Modifier.height(21.dp))
         Text(monument.ensemble, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(7.dp))
@@ -376,7 +395,11 @@ private fun MonumentDetails(monument: Monument, onBack: () -> Unit, onAr: () -> 
         }
         Spacer(Modifier.height(22.dp))
         Spacer(Modifier.weight(1f))
-        GuideAction("Увидеть храм в AR", onAr, ActionStyle.ACCENT, Glyph.SCAN, arrow = true, radius = 16)
+        GuideAction("Смотреть реконструкцию", onAr, ActionStyle.ACCENT, Glyph.SCAN, arrow = true, radius = 16)
+        onQuest?.let {
+            Spacer(Modifier.height(10.dp))
+            GuideAction("Найди деталь", it, ActionStyle.OUTLINE, arrow = true, height = 50)
+        }
         Spacer(Modifier.height(10.dp))
         GuideAction("Как восстановили облик", onSource, ActionStyle.OUTLINE, icon = Glyph.DOCUMENT, height = 50)
     }

@@ -25,11 +25,16 @@ import io.github.sceneview.node.Node
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelLoader
+import io.github.sceneview.rememberView
 import kotlinx.coroutines.CancellationException
 import org.opencv.android.OpenCVLoader
 
 @Composable
-internal fun MarkerArScene(model: ChurchModel, onStatus: (String) -> Unit) {
+internal fun MarkerArScene(
+    model: ChurchModel,
+    onStatus: (String) -> Unit,
+    interaction: DetailInteraction? = null,
+) {
     val anchor = requireNotNull(model.marker)
     val context = LocalContext.current
     val activityView = LocalView.current
@@ -46,9 +51,9 @@ internal fun MarkerArScene(model: ChurchModel, onStatus: (String) -> Unit) {
         position = Position(0f)
         rotation = Rotation(0f)
     }
-    val loaded by produceState<Result<ModelInstance>?>(null, loader, model.asset) {
+    val loaded by produceState<Result<ModelInstance>?>(null, loader, model.url) {
         try {
-            value = Result.success(checkNotNull(loader.loadModelInstance(model.asset)))
+            value = Result.success(checkNotNull(loader.loadGuideModel(context, model)))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -94,14 +99,19 @@ internal fun MarkerArScene(model: ChurchModel, onStatus: (String) -> Unit) {
         val viewport = Modifier.size(previewWidth, previewHeight)
         Image(cameraImage, contentDescription = null, modifier = viewport, contentScale = ContentScale.FillBounds)
         if (modelInstance != null) {
+            val view = rememberView(engine)
+            val gestures = rememberDetailGestures(engine, view, modelInstance, interaction, current.transform != null)
             SceneView(
                 modifier = viewport,
                 engine = engine,
                 modelLoader = loader,
+                view = view,
+                onGestureListener = gestures,
                 surfaceType = SurfaceType.TextureSurface,
                 isOpaque = false,
                 cameraNode = cameraNode,
                 cameraManipulator = null,
+                autoCenterContent = false,
                 onFrame = {
                     cameraNode.camera.setCustomProjection(current.projection, MARKER_NEAR, MARKER_FAR)
                     val pose = current.transform

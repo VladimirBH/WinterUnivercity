@@ -217,7 +217,7 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
         }
         val map = mapWindow.map
         val camera = map.cameraPosition
-        map.move(CameraPosition(point, maxOf(16f, camera.zoom), camera.azimuth, camera.tilt))
+        map.move(CameraPosition(point, location.zoom.toFloat(), camera.azimuth, camera.tilt))
     }
 
     fun release() {

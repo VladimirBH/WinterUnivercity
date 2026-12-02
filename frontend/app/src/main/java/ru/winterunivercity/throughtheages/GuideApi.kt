@@ -1,11 +1,10 @@
 package ru.winterunivercity.throughtheages
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -48,6 +47,7 @@ internal data class Monument(
     val ar: String,
     val thumbnail: String?,
     val hint: String?,
+    val detailQuest: String?,
 )
 
 internal data class Era(
@@ -72,21 +72,21 @@ internal data class HistoricalSource(
 
 internal data class ArGuide(
     val fallbackUrl: String,
-    val model: ChurchModel?,
+    val models: List<ChurchModel>,
 )
 
-internal data class ChurchModel(val asset: String, val label: String, val site: ArSite?, val localPlacement: Boolean = false,
+internal data class ChurchModel(val url: String, val label: String, val site: ArSite?, val localPlacement: Boolean = false,
     val marker: MarkerAnchor? = null,
     val useMarker: Boolean = false,
-) : java.io.Serializable
+    val viewId: String = url,
+) : java.io.Serializable {
+    // Keep progress written by builds that stored bundled paths.
+    val progressId get() = url.replaceFirst("/media/3dModeling/", "models/")
+}
 
 internal class GuideApi(context: Context) {
     private val assets = context.applicationContext.assets
-    private val backendUrls = when {
-        BuildConfig.BACKEND_URL.isNotEmpty() -> listOf(BuildConfig.BACKEND_URL)
-        BuildConfig.DEBUG -> listOf("http://127.0.0.1:8080", "http://10.0.2.2:8080")
-        else -> emptyList()
-    }
+    private val files = GuideFiles(context)
 
     suspend fun map(path: String): GuideMap = document(path) {
         val route = getJSONObject("route")
@@ -120,6 +120,7 @@ internal class GuideApi(context: Context) {
             getString("address"),
             getString("source"), getString("ar"),
             optionalText("thumbnail"), optionalText("hint"),
+            optionalText("detailQuest") ?: bundledEntry(path)?.optionalText("detailQuest"),
         )
     }
 
@@ -138,77 +139,94 @@ internal class GuideApi(context: Context) {
         )
     }
 
-    suspend fun source(path: String): HistoricalSource = document(path) {
-        HistoricalSource(
-            getString("title"), getString("caption"),
-            getString("credit"), getString("collection"), getString("explanation"),
-            optionalText("image"), optionalText("referenceUrl"),
-        )
+    suspend fun source(path: String): HistoricalSource = document(path) { parseSource() }
+
+    suspend fun detailQuest(path: String): DetailQuest = document(path) {
+        val modelData = getJSONObject("model")
+        val model = churchModel(modelData.getString("modelUrl"), modelData.getString("label"), optJSONObject("placements"), markers())
+            ?: throw IOException("Quest model unavailable")
+        val tasks = getJSONArray("tasks").items { index ->
+            val task = getJSONObject(index)
+            DetailTask(
+                task.getString("id"), task.getString("target"), task.getString("prompt"),
+                task.getString("hint"), task.getString("answer"), task.getString("explanation"),
+            )
+        }
+        if (tasks.isEmpty() || tasks.map { it.id }.toSet().size != tasks.size) {
+            throw JSONException("Invalid quest tasks")
+        }
+        DetailQuest(model, getJSONObject("source").parseSource(), tasks)
     }
 
     suspend fun ar(path: String): ArGuide = document(path) {
         val slug = path.substringBeforeLast("/").substringAfterLast("/")
         val placements = optJSONObject("placements") ?: assets.open("ar-sites.json").bufferedReader().use { JSONObject(it.readText()).optJSONObject(slug) }
+        val markers = markers()
         val models = optJSONArray("models")?.items { getJSONObject(it) }.orEmpty()
         val candidates = models.mapNotNull {
-            bundledModel(it.getString("modelUrl"), it.getString("label"), placements)
+            churchModel(it.getString("modelUrl"), it.getString("label"), placements, markers)
+                ?.copy(viewId = it.getString("viewId"))
         }
         ArGuide(
             getJSONObject("fallback").getString("url"),
-            candidates.firstOrNull { it.site != null } ?: candidates.firstOrNull() ?: bundledModel(optString("modelUrl"), "Историческая реконструкция", placements),
+            candidates.ifEmpty {
+                listOfNotNull(churchModel(optString("modelUrl"), "Историческая реконструкция", placements, markers))
+            },
         )
     }
 
-    private fun bundledModel(url: String, label: String, placements: JSONObject?): ChurchModel? {
-        val prefix = "/media/3dModeling/"
-        if (!url.startsWith(prefix)) return null
-        val filename = url.removePrefix(prefix)
-        if (!filename.endsWith(".glb") || filename !in assets.list("models").orEmpty()) return null
-        val marker = assets.open("marker-anchors.json").bufferedReader(Charsets.UTF_8).use {
-            JSONObject(it.readText()).optJSONObject(filename)?.let(MarkerAnchor::parse)
-        }
-        return ChurchModel("models/$filename", label, placements?.optJSONObject(filename)?.let(::parseArSite), marker = marker)
+    private fun JSONObject.markers() = optJSONObject("markerAnchors")
+        ?: assets.open("marker-anchors.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+
+    private fun churchModel(url: String, label: String, placements: JSONObject?, markers: JSONObject): ChurchModel? {
+        if (!isGuideMedia(url) || !url.endsWith(".glb", ignoreCase = true)) return null
+        val filename = Uri.decode(url.substringAfterLast('/'))
+        return ChurchModel(
+            url, label, placements?.optJSONObject(filename)?.let(::parseArSite),
+            marker = markers.optJSONObject(filename)?.let(MarkerAnchor::parse),
+        )
     }
 
     private suspend fun <T> document(path: String, parse: JSONObject.() -> T): T = withContext(Dispatchers.IO) {
-        if (!path.startsWith('/') || path.startsWith("//") ||
-            path.any { it == '\\' || it == '?' || it == '#' || it.isISOControl() } ||
-            path.split('/').any { it == "." || it == ".." }
-        ) {
-            throw IOException("Invalid catalog path")
-        }
-        for (backendUrl in backendUrls) {
+        if (!isGuidePath(path)) throw IOException("Invalid catalog path")
+        for (origin in files.origins) {
             try {
-                val connection = URL("$backendUrl$path").openConnection() as HttpURLConnection
-                try {
-                    connection.connectTimeout = 2_000
-                    connection.readTimeout = 4_000
-                    connection.instanceFollowRedirects = false
-                    connection.useCaches = false
-                    val status = connection.responseCode
-                    if (status != HttpURLConnection.HTTP_OK) throw IOException("HTTP $status")
-                    val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use {
-                        JSONObject(it.readText()).parse()
-                    }
-                    Log.d("GuideApi", "GET $path: HTTP $status ($backendUrl)")
-                    return@withContext response
-                } finally {
-                    connection.disconnect()
-                }
+                val body = files.request(origin, path) { it.bufferedReader(Charsets.UTF_8).readText() }
+                val response = JSONObject(body).parse()
+                files.cache(files.cached(origin, path)) { it.writeText(body) }
+                Log.d("GuideApi", "GET $path: HTTP 200 ($origin)")
+                return@withContext response
             } catch (error: IOException) {
-                Log.d("GuideApi", "GET $path via $backendUrl failed: ${error.message}")
+                Log.d("GuideApi", "GET $path via $origin failed: ${error.message}")
             } catch (error: JSONException) {
-                Log.d("GuideApi", "Invalid API response for $path via $backendUrl: ${error.message}")
+                Log.d("GuideApi", "Invalid API response for $path via $origin: ${error.message}")
+            }
+        }
+        for (origin in files.origins) {
+            try {
+                return@withContext JSONObject(files.cached(origin, path).readText()).parse()
+            } catch (_: IOException) {
+                // Continue to the built-in catalog.
+            } catch (_: JSONException) {
+                // Continue to the built-in catalog.
             }
         }
         Log.d("GuideApi", "Using bundled data for $path")
-        assets.open("catalog.json").bufferedReader(Charsets.UTF_8).use {
-            val entry = JSONObject(it.readText()).optJSONObject(path)
-                ?: throw IOException("Catalog entry unavailable offline: $path")
-            entry.parse()
-        }
+        val entry = bundledEntry(path) ?: throw IOException("Catalog entry unavailable offline: $path")
+        entry.parse()
     }
+
+    private fun bundledEntry(path: String): JSONObject? =
+        assets.open("catalog.json").bufferedReader(Charsets.UTF_8).use {
+            JSONObject(it.readText()).optJSONObject(path)
+        }
 }
+
+private fun JSONObject.parseSource() = HistoricalSource(
+    getString("title"), getString("caption"),
+    getString("credit"), getString("collection"), getString("explanation"),
+    optionalText("image"), optionalText("referenceUrl"),
+)
 
 private fun JSONObject.optionalText(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf(String::isNotBlank)

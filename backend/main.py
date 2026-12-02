@@ -119,10 +119,17 @@ def primary_source(slug: str, database: Database):
     return require_result(sources[0] if sources else None)
 
 
-@api.head("/monuments/{slug}/ar", include_in_schema=False)
+@api.head("/monuments/{slug}/ar", response_model=schemas.ArGuide, include_in_schema=False)
 @api.get("/monuments/{slug}/ar", response_model=schemas.ArGuide, tags=["Памятники"])
 def ar_guide(slug: str, database: Database):
     return store.ar_guide(database, require_result(store.monument_row(database, slug)))
+
+
+@api.head("/monuments/{slug}/detail-quest", response_model=schemas.DetailQuest, include_in_schema=False)
+@api.get("/monuments/{slug}/detail-quest", response_model=schemas.DetailQuest, tags=["Памятники"])
+def detail_quest(slug: str, database: Database):
+    monument = require_result(store.monument_row(database, slug))
+    return require_result(store.detail_quest(database, monument))
 
 
 @api.head("/routes/{slug}", include_in_schema=False)

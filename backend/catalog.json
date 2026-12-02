@@ -134,7 +134,8 @@
     "comparison": "/api/v1/monuments/tserkov-lazarya/comparison",
     "source": "/api/v1/monuments/tserkov-lazarya/source",
     "sources": "/api/v1/monuments/tserkov-lazarya/sources",
-    "ar": "/api/v1/monuments/tserkov-lazarya/ar"
+    "ar": "/api/v1/monuments/tserkov-lazarya/ar",
+    "detailQuest": "/api/v1/monuments/tserkov-lazarya/detail-quest"
   },
   "/api/v1/monuments/tserkov-lazarya/comparison": {
     "title": "Сравните облик",
@@ -167,7 +168,7 @@
         "title": "Храм в XV веке",
         "description": "Возможный облик храма 1461 года.",
         "image": "/media/3dModeling/Lazarus_1461_preview.png",
-        "modelUrl": null,
+        "modelUrl": "/media/3dModeling/Lazarus_1461_metric.glb",
         "sources": [
           {
             "id": 1,
@@ -206,7 +207,7 @@
           {
             "id": 2,
             "title": "Лазаревская церковь XIX века на архивной фотографии",
-            "image": null,
+            "image": "/media/lazarus-xix-archive.jpg",
             "caption": "Вид с юго-запада, 1900–1917 гг.",
             "credit": "",
             "collection": "Государственный каталог Музейного фонда РФ",
@@ -221,6 +222,50 @@
     "source": "/api/v1/monuments/tserkov-lazarya/source",
     "ar": "/api/v1/monuments/tserkov-lazarya/ar"
   },
+  "/api/v1/monuments/tserkov-lazarya/ar": {
+    "title": "Откройте камеру",
+    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
+    "signPreview": "/media/sign.jpg",
+    "trackingTargetUrl": null,
+    "modelUrl": "/media/3dModeling/Lazarus_1461_metric.glb",
+    "placements": {
+      "Lazarus_1862_AR.glb": {
+        "condition": "ruins",
+        "display": "historicalFootprint",
+        "latitude": 58.533963,
+        "longitude": 31.278695,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "markerAnchors": {
+      "Lazarus_1862_AR.glb": {
+        "id": 0,
+        "sizeMeters": 0.18,
+        "rightMeters": 0,
+        "upMeters": -1.5,
+        "outwardMeters": 0,
+        "yawDegrees": 0
+      }
+    },
+    "arAvailable": true,
+    "models": [
+      {
+        "viewId": "xv",
+        "label": "XV век",
+        "modelUrl": "/media/3dModeling/Lazarus_1461_metric.glb"
+      },
+      {
+        "viewId": "xix",
+        "label": "XIX век",
+        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb"
+      }
+    ],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/tserkov-lazarya/comparison"
+    }
+  },
   "/api/v1/monuments/tserkov-lazarya/source": {
     "id": 1,
     "title": "Как восстановили облик",
@@ -233,12 +278,12 @@
     "documentPage": 7,
     "referenceUrl": null
   },
-  "/api/v1/monuments/tserkov-lazarya/ar": {
-    "title": "Откройте камеру",
-    "instruction": "Рядом с памятником осмотрите окрестности через камеру.",
-    "signPreview": "/media/sign.jpg",
-    "trackingTargetUrl": null,
-    "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb",
+  "/api/v1/monuments/tserkov-lazarya/detail-quest": {
+    "model": {
+      "viewId": "xix",
+      "label": "XIX век",
+      "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb"
+    },
     "placements": {
       "Lazarus_1862_AR.glb": {
         "condition": "ruins",
@@ -249,18 +294,54 @@
         "heightAboveTerrain": 0
       }
     },
-    "arAvailable": true,
-    "models": [
-      {
-        "viewId": "xix",
-        "label": "XIX век",
-        "modelUrl": "/media/3dModeling/Lazarus_1862_AR.glb"
+    "markerAnchors": {
+      "Lazarus_1862_AR.glb": {
+        "id": 0,
+        "sizeMeters": 0.18,
+        "rightMeters": 0,
+        "upMeters": -1.5,
+        "outwardMeters": 0,
+        "yawDegrees": 0
       }
-    ],
-    "fallback": {
-      "label": "Смотреть без камеры",
-      "url": "/api/v1/monuments/tserkov-lazarya/comparison"
-    }
+    },
+    "source": {
+      "id": 2,
+      "title": "Лазаревская церковь XIX века на архивной фотографии",
+      "image": "/media/lazarus-xix-archive.jpg",
+      "caption": "Вид с юго-запада, 1900–1917 гг.",
+      "credit": "",
+      "collection": "Государственный каталог Музейного фонда РФ",
+      "explanation": "Архивный вид для сопоставления с реконструкцией.",
+      "documentUrl": "/media/3dModeling/Tserkvi_Lazarya_i_Petra_i_Pavla.pdf",
+      "documentPage": 13,
+      "referenceUrl": "https://goskatalog.ru/portal/#/collections?id=27136418"
+    },
+    "tasks": [
+      {
+        "id": "entrance",
+        "target": "west_entrance",
+        "prompt": "Найдите пристройку, через которую входили в храм.",
+        "hint": "Ищите у основания выступ с арочным проёмом. Он расположен с западной стороны.",
+        "answer": "Западный вход",
+        "explanation": "На архивном фото вход виден внизу слева, за оградой. Его арка заметно ниже круглых окон."
+      },
+      {
+        "id": "round-windows",
+        "target": "round_windows",
+        "prompt": "Найдите круглое окно на фасаде основного объёма храма.",
+        "hint": "Посмотрите выше входа. На модели подходят круглые окна на разных гранях.",
+        "answer": "Круглое окно",
+        "explanation": "На архивном фото видны круглые окна с переплётами. Они освещали основной объём храма."
+      },
+      {
+        "id": "drum",
+        "target": "light_drum",
+        "prompt": "Найдите высокий объём с узкими окнами, на который опирается глава.",
+        "hint": "Поднимите взгляд к куполу. Ищите часть храма прямо под ним.",
+        "answer": "Световой барабан",
+        "explanation": "Барабан поддерживает главу. Через его высокие окна в храм поступает свет."
+      }
+    ]
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah": {
     "id": "tserkov-petra-i-pavla-v-kozhevnikah",
@@ -291,7 +372,8 @@
     "comparison": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison",
     "source": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source",
     "sources": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/sources",
-    "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar"
+    "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar",
+    "detailQuest": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/detail-quest"
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison": {
     "title": "Сравните облик",
@@ -346,26 +428,27 @@
         "id": "xix",
         "label": "XIX век",
         "title": "Церковь Петра и Павла в XIX веке",
-        "description": "Проектная реконструкция облика храма в XIX веке. Превью подготовлено для более ранней версии модели.",
-        "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v2_preview.jpg",
+        "description": "Проектная реконструкция XIX века. Поздние пристройки и отделка показаны приблизительно.",
+        "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8_preview.jpg",
         "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb",
-        "sources": []
+        "sources": [
+          {
+            "id": 8,
+            "title": "Как восстановили облик",
+            "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8_preview.jpg",
+            "caption": "Проектная 3D-реконструкция вида храма в XIX веке",
+            "credit": "Иллюстрация проекта «Сквозь века»",
+            "collection": "Историко-архитектурное исследование Г. М. Штендера о церкви Петра и Павла в Кожевниках",
+            "explanation": "За основу взяли сохранившийся объём храма: основной четверик, восточную апсиду и барабан. Исследование реставратора Г. М. Штендера помогает отличить раннее здание от поздних перестроек. В версии XIX века показаны южный придел, западная паперть и колокольня. Их пропорции, отделка и цвета на иллюстрации приблизительны.",
+            "documentUrl": null,
+            "documentPage": null,
+            "referenceUrl": "https://arheologija.ru/shtender-novgorodskaya-tserkov-petra-i-pavla-v-kozhevnikah-1406-g/"
+          }
+        ]
       }
     ],
     "source": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source",
     "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar"
-  },
-  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source": {
-    "id": 4,
-    "title": "Церковь Петра и Павла в Кожевниках",
-    "image": null,
-    "caption": "Карточка памятника и адрес",
-    "credit": "Новгородский музей-заповедник",
-    "collection": "",
-    "explanation": "Музейная карточка указывает местоположение памятника.",
-    "documentUrl": null,
-    "documentPage": null,
-    "referenceUrl": "https://novgorodmuseum.ru/muzei/cerkov-petra-i-pavla-v-kozhevnikah"
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar": {
     "title": "Сравнение эпох",
@@ -383,6 +466,16 @@
         "heightAboveTerrain": 0
       }
     },
+    "markerAnchors": {
+      "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+        "id": 1,
+        "sizeMeters": 0.18,
+        "rightMeters": 0,
+        "upMeters": -1.5,
+        "outwardMeters": 0,
+        "yawDegrees": 0
+      }
+    },
     "arAvailable": true,
     "models": [
       {
@@ -392,8 +485,85 @@
       }
     ],
     "fallback": {
-      "label": "Смотреть без камеры",
+      "label": "Сравнить эпохи",
       "url": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison"
     }
+  },
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source": {
+    "id": 8,
+    "title": "Как восстановили облик",
+    "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8_preview.jpg",
+    "caption": "Проектная 3D-реконструкция вида храма в XIX веке",
+    "credit": "Иллюстрация проекта «Сквозь века»",
+    "collection": "Историко-архитектурное исследование Г. М. Штендера о церкви Петра и Павла в Кожевниках",
+    "explanation": "За основу взяли сохранившийся объём храма: основной четверик, восточную апсиду и барабан. Исследование реставратора Г. М. Штендера помогает отличить раннее здание от поздних перестроек. В версии XIX века показаны южный придел, западная паперть и колокольня. Их пропорции, отделка и цвета на иллюстрации приблизительны.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://arheologija.ru/shtender-novgorodskaya-tserkov-petra-i-pavla-v-kozhevnikah-1406-g/"
+  },
+  "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/detail-quest": {
+    "model": {
+      "viewId": "xix",
+      "label": "XIX век",
+      "modelUrl": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8.glb"
+    },
+    "placements": {
+      "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+        "condition": "surviving",
+        "display": "historicalFootprint",
+        "latitude": 58.533154,
+        "longitude": 31.278862,
+        "headingDegrees": 0,
+        "heightAboveTerrain": 0
+      }
+    },
+    "markerAnchors": {
+      "Peter_Paul_Kozhevniki_XIX_v8.glb": {
+        "id": 1,
+        "sizeMeters": 0.18,
+        "rightMeters": 0,
+        "upMeters": -1.5,
+        "outwardMeters": 0,
+        "yawDegrees": 0
+      }
+    },
+    "source": {
+      "id": 8,
+      "title": "Как восстановили облик",
+      "image": "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v8_preview.jpg",
+      "caption": "Проектная 3D-реконструкция вида храма в XIX веке",
+      "credit": "Иллюстрация проекта «Сквозь века»",
+      "collection": "Историко-архитектурное исследование Г. М. Штендера о церкви Петра и Павла в Кожевниках",
+      "explanation": "За основу взяли сохранившийся объём храма: основной четверик, восточную апсиду и барабан. Исследование реставратора Г. М. Штендера помогает отличить раннее здание от поздних перестроек. В версии XIX века показаны южный придел, западная паперть и колокольня. Их пропорции, отделка и цвета на иллюстрации приблизительны.",
+      "documentUrl": null,
+      "documentPage": null,
+      "referenceUrl": "https://arheologija.ru/shtender-novgorodskaya-tserkov-petra-i-pavla-v-kozhevnikah-1406-g/"
+    },
+    "tasks": [
+      {
+        "id": "bell-tower",
+        "target": "bell_tower",
+        "prompt": "Найдите башню с открытыми арками, где висели колокола.",
+        "hint": "Ищите отдельную башню со шпилем со стороны входа.",
+        "answer": "Колокольня",
+        "explanation": "Колокола размещались в ярусе с открытыми арками. Здесь показана поздняя колокольня, которую разобрали при реставрации."
+      },
+      {
+        "id": "east-apse",
+        "target": "east_apse",
+        "prompt": "Найдите полукруглый выступ, в котором находилась алтарная часть основного храма.",
+        "hint": "Повернитесь к восточной стороне. Ищите выступ за главным объёмом, отдельно от южной пристройки.",
+        "answer": "Восточная апсида",
+        "explanation": "Апсида основного храма сохранилась. Её наружную стену украшает ряд небольших арок."
+      },
+      {
+        "id": "south-chapel",
+        "target": "south_chapel",
+        "prompt": "Найдите низкую боковую пристройку, в которой находился отдельный алтарь Трёх святителей.",
+        "hint": "Осмотрите южную стену. Ищите длинную пристройку с собственной кровлей рядом с колокольней.",
+        "answer": "Южный придел",
+        "explanation": "Приделом называют часть храма с отдельным алтарём. Трёхсвятительский придел показан в реконструкции XIX века."
+      }
+    ]
   }
 }

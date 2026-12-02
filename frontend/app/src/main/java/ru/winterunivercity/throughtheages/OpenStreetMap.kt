@@ -128,6 +128,7 @@ internal fun OpenStreetMap(
             map.overlays.remove(userPin)
             map.overlays.add(userPin)
             map.controller.stopAnimation(false)
+            map.controller.setZoom(location.zoom)
             map.controller.setCenter(point)
             map.invalidate()
         }

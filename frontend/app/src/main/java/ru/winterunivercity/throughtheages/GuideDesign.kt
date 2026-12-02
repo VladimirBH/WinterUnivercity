@@ -69,7 +69,6 @@ internal enum class Glyph(val drawable: Int) {
     CAMERA(R.drawable.icon_camera),
     SCAN(R.drawable.icon_scan),
     DOCUMENT(R.drawable.icon_document),
-    CHURCH(R.drawable.icon_church),
     BRAND(R.drawable.icon_brand_header),
     COMPASS(R.drawable.icon_compass),
     PIN(R.drawable.icon_pin),
@@ -174,7 +173,12 @@ internal fun GuideImage(
 // Use the original Figma artwork for its catalog entries and the bundled project
 // photographs for the other monument and historical views.
 @Composable
-internal fun CatalogPhoto(path: String?, modifier: Modifier, description: String? = null) {
+internal fun CatalogPhoto(
+    path: String?,
+    modifier: Modifier,
+    description: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     val drawable = when (path) {
         "/media/today.jpg" -> R.drawable.lazarus_today
         "/media/drawing.jpg" -> R.drawable.lazarus_drawing
@@ -182,27 +186,34 @@ internal fun CatalogPhoto(path: String?, modifier: Modifier, description: String
         else -> null
     }
     if (drawable != null) {
-        GuideImage(drawable, modifier, description)
+        GuideImage(drawable, modifier, description, contentScale)
         return
     }
-    val asset = when (path) {
-        "/media/peter-paul-today.jpg" -> "peter-paul-today.jpg"
-        "/media/3dModeling/Lazarus_1862_preview.png" -> "Lazarus_1862_preview.png"
-        "/media/3dModeling/Peter_Paul_Kozhevniki_XIX_v2_preview.jpg" -> "Peter_Paul_Kozhevniki_XIX_v2_preview.jpg"
-        else -> return
-    }
-    val assets = LocalContext.current.assets
-    val image by produceState<ImageBitmap?>(null, assets, asset) {
+    if (path == null || !isGuideMedia(path)) return
+    val context = LocalContext.current
+    val image by produceState<ImageBitmap?>(null, context, path) {
         value = withContext(Dispatchers.IO) {
+            val files = GuideFiles(context)
             try {
-                assets.open("photos/$asset").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                val bundled = files.bundledMedia(path)
+                val downloaded = if (bundled == null) files.downloadedMedia(path, 16L * 1024 * 1024) else null
+                fun openImage() = if (bundled != null) context.assets.open(bundled) else downloaded?.inputStream()
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                openImage()?.use { BitmapFactory.decodeStream(it, null, options) }
+                if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
+                options.inSampleSize = 1
+                while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 2048) {
+                    options.inSampleSize *= 2
+                }
+                options.inJustDecodeBounds = false
+                openImage()?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
             } catch (_: IOException) {
                 null
             }
         }
     }
     val bitmap = image
-    if (bitmap != null) Image(bitmap, description, modifier, contentScale = ContentScale.Crop)
+    if (bitmap != null) Image(bitmap, description, modifier, contentScale = contentScale)
     else Box(modifier)
 }
 

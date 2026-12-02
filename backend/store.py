@@ -1,10 +1,9 @@
 import json
-from functools import lru_cache
 import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 API_PREFIX = "/api/v1"
@@ -127,6 +126,7 @@ def monument_card(database: sqlite3.Connection, row: sqlite3.Row) -> dict:
     ]
     primary = buildings[0] if buildings else {}
     card = summary["card"]
+    quest = detail_quest_view(database, row["id"])
     return {
         **summary,
         "ensemble": row["complex_title"] or "",
@@ -141,6 +141,7 @@ def monument_card(database: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "source": f"{card}/source",
         "sources": f"{card}/sources",
         "ar": f"{card}/ar",
+        "detailQuest": f"{card}/detail-quest" if quest else None,
     }
 
 
@@ -206,9 +207,14 @@ def comparison(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
     }
 
 
-@lru_cache(maxsize=1)
 def ar_sites() -> dict:
     return json.loads((PROJECT_ROOT / "backend/ar-sites.json").read_text(encoding="utf-8"))
+
+
+def marker_anchors(models) -> dict:
+    anchors = json.loads((PROJECT_ROOT / "backend/marker-anchors.json").read_text(encoding="utf-8"))
+    filenames = {unquote(Path(path).name) for path in models}
+    return {name: anchor for name, anchor in anchors.items() if name in filenames}
 
 
 def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
@@ -236,13 +242,51 @@ def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
         "trackingTargetUrl": tracking_url,
         "modelUrl": models[0]["modelUrl"] if models else None,
         "placements": placements,
+        "markerAnchors": marker_anchors(model["modelUrl"] for model in models),
         "arAvailable": any(
-            (site := placements.get(model["modelUrl"].rsplit("/", 1)[-1]))
+            (site := placements.get(unquote(model["modelUrl"].rsplit("/", 1)[-1])))
             and site["display"] == "historicalFootprint"
             for model in models
         ),
         "models": models,
-        "fallback": {"label": "Смотреть без камеры", "url": f"{card}/comparison"},
+        "fallback": {"label": "Сравнить эпохи", "url": f"{card}/comparison"},
+    }
+
+
+def detail_quest_view(database: sqlite3.Connection, monument_id: int) -> sqlite3.Row | None:
+    # Catalogs created before the quest can still be opened read-only.
+    if not database.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'detail_quests'"
+    ).fetchone():
+        return None
+    return database.execute("""
+        SELECT v.id, v.slug, v.label, model.path AS model, q.source_id
+        FROM detail_quests q
+        JOIN monument_views v ON v.id = q.view_id AND v.monument_id = q.monument_id
+        JOIN media_assets model ON model.id = v.model_id
+        WHERE q.monument_id = ?
+          AND EXISTS (SELECT 1 FROM detail_tasks t WHERE t.view_id = v.id)
+    """, (monument_id,)).fetchone()
+
+
+def detail_quest(database: sqlite3.Connection, monument: sqlite3.Row) -> dict | None:
+    view = detail_quest_view(database, monument["id"])
+    if view is None:
+        return None
+    source = database.execute(SOURCE_SELECT + """
+        JOIN view_sources association ON association.source_id = s.id
+        WHERE association.view_id = ? AND s.id = ?
+    """, (view["id"], view["source_id"])).fetchone()
+    tasks = database.execute("""
+        SELECT slug AS id, target, prompt, hint, answer, explanation
+        FROM detail_tasks WHERE view_id = ? ORDER BY sort_order
+    """, (view["id"],))
+    return {
+        "model": {"viewId": view["slug"], "label": view["label"], "modelUrl": media_url(view["model"])},
+        "placements": ar_sites().get(monument["slug"], {}),
+        "markerAnchors": marker_anchors([view["model"]]),
+        "source": source_data(source),
+        "tasks": [dict(task) for task in tasks],
     }
 
 

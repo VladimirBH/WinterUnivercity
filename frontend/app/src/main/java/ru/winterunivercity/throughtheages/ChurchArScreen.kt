@@ -26,6 +26,7 @@ import android.location.Location
 import io.github.sceneview.math.Position
 import io.github.sceneview.model.ModelInstance
 import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberARView
 import io.github.sceneview.rememberModelLoader
 import kotlin.math.sin
 import kotlin.math.cos
@@ -39,12 +40,10 @@ internal fun ChurchArScreen(
     onWithoutCamera: () -> Unit,
 ) {
     var status by remember(model) { mutableStateOf("Загружаем 3D-модель…") }
-    var local by rememberSaveable(model.asset) { mutableStateOf(model.localPlacement || !BuildConfig.GEOSPATIAL_CONFIGURED) }
+    var local by rememberSaveable(model.url) { mutableStateOf(model.localPlacement || !BuildConfig.GEOSPATIAL_CONFIGURED) }
     Column(Modifier.fillMaxSize().background(Night)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (model.useMarker) {
-                MarkerArScene(model, onStatus = { status = it })
-            } else key(model, local) { ChurchArScene(model, local, onFallback = { local = true }, onStatus = { status = it }) }
+            ChurchCameraScene(model, local, onFallback = { local = true }, onStatus = { status = it })
             CameraHeaderShade()
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 25.dp)) {
                 GuideHeader(title, onBack, dark = true)
@@ -57,7 +56,7 @@ internal fun ChurchArScreen(
                 .padding(horizontal = 22.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Размещение храма", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 29.sp)
+            Text("Реконструкция в AR", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 29.sp)
             Text(status, color = NightText, fontSize = 14.sp, lineHeight = 20.sp)
             if (!model.useMarker && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
             GuideAction("Смотреть без камеры", onWithoutCamera, ActionStyle.DARK_OUTLINE)
@@ -66,16 +65,38 @@ internal fun ChurchArScreen(
 }
 
 @Composable
-private fun ChurchArScene(model: ChurchModel, local: Boolean, onFallback: () -> Unit, onStatus: (String) -> Unit) {
+internal fun ChurchCameraScene(
+    model: ChurchModel,
+    local: Boolean,
+    onFallback: () -> Unit,
+    onStatus: (String) -> Unit,
+    interaction: DetailInteraction? = null,
+) {
+    if (model.useMarker) {
+        MarkerArScene(model, onStatus, interaction)
+    } else key(model, local) {
+        ChurchArScene(model, local, onFallback, onStatus, interaction)
+    }
+}
+
+@Composable
+private fun ChurchArScene(
+    model: ChurchModel,
+    local: Boolean,
+    onFallback: () -> Unit,
+    onStatus: (String) -> Unit,
+    interaction: DetailInteraction?,
+) {
     val engine = rememberEngine()
     val loader = rememberModelLoader(engine)
-    val loaded by produceState<Result<ModelInstance>?>(null, loader, model.asset) {
+    val context = LocalContext.current
+    val loaded by produceState<Result<ModelInstance>?>(null, loader, model.url) {
         value = try {
-            Result.success(checkNotNull(loader.loadModelInstance(model.asset)))
+            Result.success(checkNotNull(loader.loadGuideModel(context, model)))
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Log.w("ChurchAr", "Could not load ${model.asset}", exception)
+            Log.w("ChurchAr", "Could not load ${model.url}", exception)
             Result.failure(exception)
         }
     }
@@ -83,7 +104,6 @@ private fun ChurchArScene(model: ChurchModel, local: Boolean, onFallback: () -> 
     var sessionError by remember(model) { mutableStateOf<Exception?>(null) }
     var anchor by remember(model) { mutableStateOf<Anchor?>(null) }
     val site = model.site ?: return
-    val context = LocalContext.current
     val positioning = remember(site, local) { if (local) LocalPlacement(context, site) else null }
     LifecycleResumeEffect(positioning) {
         positioning?.start()
@@ -107,10 +127,14 @@ private fun ChurchArScene(model: ChurchModel, local: Boolean, onFallback: () -> 
     val offset = Position(-bounds.center[0], bounds.halfExtent[1] - bounds.center[1], -bounds.center[2])
     val overlayBuilding = site.condition == "builtOver" || site.condition == "surviving"
     val distance = remember { FloatArray(1) }
+    val view = rememberARView(engine)
+    val gestures = rememberDetailGestures(engine, view, instance, interaction, visible)
     ARSceneView(
         modifier = Modifier.fillMaxSize(),
         engine = engine,
         modelLoader = loader,
+        view = view,
+        onGestureListener = gestures,
         planeRenderer = false,
         planeFindingMode = Config.PlaneFindingMode.DISABLED,
         geospatialMode = if (local) Config.GeospatialMode.DISABLED else Config.GeospatialMode.ENABLED,
@@ -150,7 +174,7 @@ private fun ChurchArScene(model: ChurchModel, local: Boolean, onFallback: () -> 
             val pose = earth.cameraGeospatialPose
             Location.distanceBetween(pose.latitude, pose.longitude, site.latitude, site.longitude, distance)
             if (distance[0] > 100) {
-                message = "Подойдите к памятнику ближе чем на 100 м."
+                message = "Подойдите к месту реконструкции на расстояние до 100 м."
                 return@update
             }
             if (pose.horizontalAccuracy > 3 || pose.orientationYawAccuracy > 8) {

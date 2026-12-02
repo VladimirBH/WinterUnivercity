@@ -37,6 +37,7 @@ class MonumentCard(MonumentSummary, Building):
     source: str
     sources: str
     ar: str
+    detailQuest: str | None = None
 
 
 class HistoricalSource(BaseModel):
@@ -89,8 +90,18 @@ class ArSite(BaseModel):
     heightAboveTerrain: float
 
 
+class MarkerAnchor(BaseModel):
+    id: int
+    sizeMeters: float
+    rightMeters: float
+    upMeters: float
+    outwardMeters: float
+    yawDegrees: float
+
+
 class ArGuide(BaseModel):
     placements: dict[str, ArSite]
+    markerAnchors: dict[str, MarkerAnchor]
     title: str
     instruction: str
     signPreview: str | None
@@ -99,6 +110,23 @@ class ArGuide(BaseModel):
     arAvailable: bool
     models: list[ArModel]
     fallback: ArFallback
+
+
+class DetailTask(BaseModel):
+    id: str
+    target: str
+    prompt: str
+    hint: str
+    answer: str
+    explanation: str
+
+
+class DetailQuest(BaseModel):
+    model: ArModel
+    placements: dict[str, ArSite]
+    markerAnchors: dict[str, MarkerAnchor]
+    source: HistoricalSource
+    tasks: list[DetailTask]
 
 
 class RouteSummary(BaseModel):

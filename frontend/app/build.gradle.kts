@@ -7,20 +7,24 @@ plugins {
 }
 
 val catalogAssets = layout.buildDirectory.dir("generated/catalogAssets")
+val bundledCatalog = rootProject.file("../backend/catalog.json")
+fun catalogMedia(value: Any?): Sequence<String> = when (value) {
+    is Map<*, *> -> value.values.asSequence().flatMap(::catalogMedia)
+    is List<*> -> value.asSequence().flatMap(::catalogMedia)
+    is String -> sequenceOf(value).filter {
+        it.startsWith("/media/") && it.substringAfterLast('.').lowercase() in setOf("glb", "jpg", "jpeg", "png", "webp")
+    }
+    else -> emptySequence()
+}
 val bundleCatalog by tasks.registering(Sync::class) {
-    from(rootProject.file("../backend/catalog.json"), rootProject.file("../backend/ar-sites.json"), rootProject.file("../backend/marker-anchors.json"))
-    from(rootProject.file("../3dModeling")) {
-        val sites = groovy.json.JsonSlurper().parse(rootProject.file("../backend/ar-sites.json")) as Map<*, *>
-        include(sites.values.flatMap { (it as Map<*, *>).keys.map(Any?::toString) })
-        into("models")
-    }
-    from(rootProject.file("../backend/media")) {
-        include("peter-paul-today.jpg")
-        into("photos")
-    }
-    from(rootProject.file("../3dModeling")) {
-        include("Lazarus_1862_preview.png", "Peter_Paul_Kozhevniki_XIX_v2_preview.jpg")
-        into("photos")
+    from(bundledCatalog, rootProject.file("../backend/ar-sites.json"), rootProject.file("../backend/marker-anchors.json"))
+    from(rootProject.file("..")) {
+        val paths = catalogMedia(groovy.json.JsonSlurper().parse(bundledCatalog)).map {
+            val relative = URI(it).path.removePrefix("/media/")
+            if ('/' in relative) relative else "backend/media/$relative"
+        }.toSet()
+        include(paths)
+        into("guide-media")
     }
     into(catalogAssets)
 }

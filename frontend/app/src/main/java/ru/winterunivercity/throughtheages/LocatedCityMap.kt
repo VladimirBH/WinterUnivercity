@@ -40,11 +40,20 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.log2
 
 // A fresh target represents a recenter action even when the coordinates have not changed.
 internal class MapLocationTarget(val fix: Location) {
     val latitude get() = fix.latitude
     val longitude get() = fix.longitude
+    val zoom: Double
+        get() {
+            val accuracy = fix.accuracy.takeIf { fix.hasAccuracy() && it.isFinite() && it > 0f }
+                ?: return 16.0
+            // Keep a useful street view for a precise fix. Double the visible span
+            // for each doubling of uncertainty above 25 meters.
+            return (17.0 - log2(maxOf(25.0, accuracy.toDouble()) / 25.0)).coerceIn(12.0, 17.0)
+        }
 }
 
 @Composable

@@ -33,7 +33,6 @@ internal fun <T> GuideData(
     path: String,
     onBack: (() -> Unit)? = null,
     load: suspend (String) -> T,
-    modal: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     var attempt by remember(path) { mutableIntStateOf(0) }
@@ -49,11 +48,8 @@ internal fun <T> GuideData(
     }
     when (val current = result) {
         is GuideResult.Ready -> content(current.value)
-        else -> Box(
-            if (modal) Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp)
-            else Modifier.fillMaxSize().background(Paper).padding(20.dp),
-        ) {
-            if (onBack != null && !modal) BackArrow(onBack)
+        else -> Box(Modifier.fillMaxSize().background(Paper).padding(20.dp)) {
+            if (onBack != null) BackArrow(onBack)
             if (current == GuideResult.Loading) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
@@ -79,7 +75,7 @@ internal fun OfflineComparisonScreen(
     onCamera: () -> Unit,
 ) {
     GuidePage {
-        GuideHeader("Без камеры", onBack)
+        GuideHeader("Сравнение эпох", onBack)
         Spacer(Modifier.height(19.dp))
         Text(comparison.title, color = Ink, fontSize = 34.sp, lineHeight = 40.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
         Text(monumentTitle, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
@@ -124,8 +120,8 @@ internal fun OfflineComparisonScreen(
 internal fun HistoricalSourceScreen(
     source: HistoricalSource,
     attribution: String,
-    returnsToComparison: Boolean,
     onBack: () -> Unit,
+    onHome: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     val lazarusDrawing = source.image == "/media/drawing.jpg"
@@ -150,6 +146,7 @@ internal fun HistoricalSourceScreen(
                     Modifier.fillMaxWidth().aspectRatio(316f / 181f).clip(frame)
                         .border(4.dp, Color(0xFFDFC9AA), frame),
                     source.caption,
+                    if (lazarusDrawing) ContentScale.Crop else ContentScale.Fit,
                 )
                 Spacer(Modifier.height(18.dp))
             }
@@ -175,6 +172,6 @@ internal fun HistoricalSourceScreen(
         }
         Spacer(Modifier.height(23.dp))
         Spacer(Modifier.weight(1f))
-        GuideAction(if (returnsToComparison) "Вернуться к сравнению" else "Вернуться к памятнику", onBack, icon = Glyph.LEFT)
+        GuideAction("На главную", onHome, icon = Glyph.LEFT)
     }
 }

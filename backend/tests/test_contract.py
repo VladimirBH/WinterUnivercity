@@ -4,6 +4,7 @@ import json
 import os
 import socket
 import sqlite3
+import struct
 import threading
 import time
 import unittest
@@ -88,6 +89,42 @@ class CatalogDatabaseTest(unittest.TestCase):
                     self.assertEqual(catalog[card["source"]], store.monument_sources(database, row["id"])[0])
                     self.assertEqual(catalog[card["ar"]], store.ar_guide(database, row))
 
+    def test_detail_quest_offline_matches_database_and_selectable_parts(self):
+        catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
+        with store.open_database(DATABASE) as database:
+            for slug, tasks in (
+                (LAZARUS, ["entrance", "round-windows", "drum"]),
+                (PETER_AND_PAUL, ["bell-tower", "east-apse", "south-chapel"]),
+            ):
+                with self.subTest(monument=slug):
+                    monument = store.monument_row(database, slug)
+                    path = store.monument_card(database, monument)["detailQuest"]
+                    quest = store.detail_quest(database, monument)
+                    self.assertEqual(catalog[path], quest)
+                    self.assertEqual([task["id"] for task in quest["tasks"]], tasks)
+                    model_path = quest["model"]["modelUrl"].removeprefix("/media/")
+                    with (store.PROJECT_ROOT / model_path).open("rb") as model:
+                        self.assertEqual(model.read(4), b"glTF")
+                        model.seek(12)
+                        size, chunk_type = struct.unpack("<I4s", model.read(8))
+                        self.assertEqual(chunk_type, b"JSON")
+                        nodes = json.loads(model.read(size))["nodes"]
+                    renderable_parts = {node["name"] for node in nodes if "mesh" in node}
+                    self.assertTrue({task["target"] for task in quest["tasks"]} <= renderable_parts)
+                    self.assertIn(Path(model_path).name, quest["markerAnchors"])
+
+    def test_catalog_without_detail_quest_tables_keeps_monument_cards(self):
+        with TemporaryDirectory() as directory:
+            legacy_catalog = Path(directory) / "legacy.sqlite3"
+            copyfile(DATABASE, legacy_catalog)
+            with closing(sqlite3.connect(legacy_catalog)) as database:
+                database.execute("DROP TABLE detail_tasks")
+                database.execute("DROP TABLE detail_quests")
+            with store.open_database(legacy_catalog) as database:
+                monument = store.monument_row(database, LAZARUS)
+                self.assertIsNone(store.monument_card(database, monument)["detailQuest"])
+                self.assertIsNone(store.detail_quest(database, monument))
+
 
 class CatalogStartupTest(unittest.IsolatedAsyncioTestCase):
     async def test_rejects_catalog_without_a_map(self):
@@ -158,6 +195,20 @@ class CatalogHttpTest(unittest.TestCase):
         self.assertEqual(headers["Content-Type"], get_headers["Content-Type"], path)
         self.assertEqual(int(headers["Content-Length"]), expected_length, path)
         self.assertEqual(body, b"", path)
+
+    def test_detail_quest_endpoint_and_archive_photo(self):
+        for slug in MONUMENTS:
+            with self.subTest(monument=slug):
+                card = self.get_json(f"{API}/monuments/{slug}")
+                path = card["detailQuest"]
+                status, headers, body = self.request("GET", path)
+                self.assertEqual(status, 200)
+                self.assert_head(path, headers, len(body))
+                quest = json.loads(body)
+                self.assertEqual(quest["model"]["viewId"], "xix")
+                self.assert_media(quest["source"]["image"], "image/jpeg", bytes.fromhex("ffd8ff"))
+                self.assertEqual(self.get_json(card["ar"])["markerAnchors"], quest["markerAnchors"])
+        self.assertEqual(self.request("GET", f"{API}/monuments/no-such-monument/detail-quest")[0], 404)
 
     def test_map_complex_and_route_link_both_monuments(self):
         guide_map = self.get_json(f"{API}/map")
@@ -267,7 +318,7 @@ class CatalogHttpTest(unittest.TestCase):
                 site, = ar["placements"].values()
                 self.assertEqual((site["latitude"], site["longitude"]), GEOGRAPHIC_COORDINATES[monument])
                 self.assertIsNone(ar["trackingTargetUrl"])
-                self.assertTrue(ar["fallback"]["label"])
+                self.assertEqual(ar["fallback"]["label"], "Сравнить эпохи")
                 self.assertEqual(ar["fallback"]["url"], card["comparison"])
                 comparison = self.get_json(ar["fallback"]["url"])
                 expected_models = [
@@ -278,6 +329,11 @@ class CatalogHttpTest(unittest.TestCase):
                 self.assertTrue(expected_models)
                 self.assertEqual(ar["models"], expected_models)
                 self.assertEqual(ar["modelUrl"], expected_models[0]["modelUrl"])
+                if monument == LAZARUS:
+                    self.assertEqual([model["viewId"] for model in ar["models"]], ["xv", "xix"])
+                    early_model = ar["models"][0]["modelUrl"].rsplit("/", 1)[-1]
+                    self.assertNotIn(early_model, ar["placements"])
+                    self.assertNotIn(early_model, ar["markerAnchors"])
                 for model in ar["models"]:
                     self.assert_media(model["modelUrl"], "model/gltf-binary", b"glTF")
 
