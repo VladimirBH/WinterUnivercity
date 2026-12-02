@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +50,13 @@ private val Park = Color(0xFFEDF2EA)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        var systemSplashExited by mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null) {
+            splashScreen.setOnExitAnimationListener { splashView ->
+                splashView.remove()
+                systemSplashExited = true
+            }
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -63,10 +71,18 @@ class MainActivity : ComponentActivity() {
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                     ),
                 ) {
-                    ThroughTheAges { immersive ->
-                        val bars = WindowCompat.getInsetsController(window, window.decorView)
-                        bars.isAppearanceLightStatusBars = !immersive
-                        bars.isAppearanceLightNavigationBars = !immersive
+                    var showSplash by remember { mutableStateOf(savedInstanceState == null) }
+                    Box(Modifier.fillMaxSize()) {
+                        Box(if (showSplash) Modifier.semantics { hideFromAccessibility() } else Modifier) {
+                            ThroughTheAges { immersive ->
+                                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                                bars.isAppearanceLightStatusBars = !immersive
+                                bars.isAppearanceLightNavigationBars = !immersive
+                            }
+                        }
+                        if (showSplash) {
+                            LaunchSplash(systemSplashExited = systemSplashExited, onFinished = { showSplash = false })
+                        }
                     }
                 }
             }
