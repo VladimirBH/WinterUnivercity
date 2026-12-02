@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MapScreen(
     map: GuideMap, api: GuideApi, location: Location?, onLocation: (Location) -> Unit,
-    onOpen: (String) -> Unit, onAr: (Monument) -> Unit,
+    onOpen: (String) -> Unit, onAr: (Monument) -> Unit, onQuest: (Monument) -> Unit,
 ) {
     val context = LocalContext.current
     val markers = map.markers
@@ -174,6 +174,9 @@ internal fun MapScreen(
                                 PlaceRow(selected, onOpen = { onOpen(selected.card) })
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    detail?.takeIf { it.detailQuest != null }?.let { monument ->
+                                        GuideAction("Найди деталь", { onQuest(monument) }, ActionStyle.ACCENT, arrow = true)
+                                    }
                                     detail?.description?.let { Text(it, color = Muted, fontSize = 14.sp, lineHeight = 19.sp) }
                                     val meters = location?.distanceTo(selected)
                                     val distance = when {
@@ -194,7 +197,7 @@ internal fun MapScreen(
                                             schematic = false
                                             routeRequested = true
                                             locationRequest++
-                                        }, ActionStyle.ACCENT, icon = Glyph.COMPASS)
+                                        }, if (detail?.detailQuest != null) ActionStyle.OUTLINE else ActionStyle.ACCENT, icon = Glyph.COMPASS)
                                     }
                                     if (origin != null) {
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

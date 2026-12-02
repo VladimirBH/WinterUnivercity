@@ -119,6 +119,11 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
     fun open(next: Destination) {
         navigation = ArrayList(navigation + next)
     }
+    fun openQuest(monument: Monument) {
+        monument.detailQuest?.let { questPath ->
+            open(Destination(Screen.DETAIL_QUEST, questPath, Subject(monument.title, monument.builtYear)))
+        }
+    }
     fun replace(next: Destination) {
         navigation = ArrayList(navigation.dropLast(1) + next)
     }
@@ -142,6 +147,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                             onAr = { monument ->
                                 open(Destination(Screen.ERAS, monument.ar, Subject(monument.title, monument.builtYear)))
                             },
+                            onQuest = ::openQuest,
                         )
                     }
                 }
@@ -151,9 +157,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                         monument, onBack,
                         onAr = { open(Destination(Screen.ERAS, monument.ar, subject)) },
                         onSource = { open(Destination(Screen.SOURCE, monument.source, subject)) },
-                        onQuest = monument.detailQuest?.let { questPath ->
-                            { open(Destination(Screen.DETAIL_QUEST, questPath, subject)) }
-                        },
+                        onQuest = monument.detailQuest?.let { { openQuest(monument) } },
                     )
                 }
                 Screen.ERAS -> GuideData(path, onBack, api::ar) { guide ->
@@ -337,6 +341,10 @@ private fun MonumentDetails(
         Text(monument.ensemble, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(7.dp))
         Text(monument.title, color = Ink, fontSize = 35.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
+        onQuest?.let {
+            Spacer(Modifier.height(14.dp))
+            GuideAction("Найди деталь", it, ActionStyle.OUTLINE, arrow = true, height = 50)
+        }
         Spacer(Modifier.height(14.dp))
         CatalogPhoto(
             monument.thumbnail,
@@ -364,10 +372,6 @@ private fun MonumentDetails(
         Spacer(Modifier.height(22.dp))
         Spacer(Modifier.weight(1f))
         GuideAction("Смотреть реконструкцию", onAr, ActionStyle.ACCENT, Glyph.SCAN, arrow = true, radius = 16)
-        onQuest?.let {
-            Spacer(Modifier.height(10.dp))
-            GuideAction("Найди деталь", it, ActionStyle.OUTLINE, arrow = true, height = 50)
-        }
         Spacer(Modifier.height(10.dp))
         GuideAction("Как восстановили облик", onSource, ActionStyle.OUTLINE, icon = Glyph.DOCUMENT, height = 50)
     }
