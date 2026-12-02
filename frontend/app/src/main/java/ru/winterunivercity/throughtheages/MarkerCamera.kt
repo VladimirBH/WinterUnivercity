@@ -27,8 +27,9 @@ import kotlin.math.*
 internal data class MarkerFrame(val bitmap: Bitmap, val projection: DoubleArray, val transform: FloatArray?)
 
 internal class MarkerCamera(
-    context: Context,
-    private val anchor: MarkerAnchor,
+    private val context: Context,
+    private val anchor: MarkerAnchor?,
+    private val visual: Boolean,
     private val displayRotation: Int,
     private val onFrame: (MarkerFrame) -> Unit,
     private val onError: (String) -> Unit,
@@ -55,9 +56,10 @@ internal class MarkerCamera(
                 val camera = manager.getCameraCharacteristics(id)
                 val sizes = camera.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
                     ?.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
-                val size = sizes.minBy { abs(it.width - 640) + abs(it.height - 480) }
+                val target = if (visual) Size(1280, 720) else Size(640, 480)
+                val size = sizes.minBy { abs(it.width - target.width) + abs(it.height - target.height) }
                 val rotation = ((camera.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90) - displayRotation + 360) % 360
-                val tracker = MarkerTracker(anchor, camera, size, rotation).also { this.tracker = it }
+                val tracker = MarkerTracker(context, anchor, camera, size, rotation).also { this.tracker = it }
                 reader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2).apply {
                     setOnImageAvailableListener({ source ->
                         source.acquireLatestImage()?.use { image ->
@@ -148,16 +150,18 @@ internal class MarkerCamera(
 }
 
 private class MarkerTracker(
-    private val anchor: MarkerAnchor,
+    context: Context,
+    private val anchor: MarkerAnchor?,
     camera: CameraCharacteristics,
     size: Size,
     private val rotation: Int,
 ) {
     private val width = size.width
     private val height = size.height
-    private val detector = ArucoDetector(Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50))
+    private val detector = anchor?.let { ArucoDetector(Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50)) }
+    private val facade = if (anchor == null) FacadeTracker(context.assets) else null
     private val intrinsics = cameraIntrinsics(camera, width, height)
-    private val half = anchor.sizeMeters / 2
+    private val half = (anchor?.sizeMeters ?: 0.0) / 2
     private val corners3d = MatOfPoint3f(
         Point3(-half, half, 0.0), Point3(half, half, 0.0),
         Point3(half, -half, 0.0), Point3(-half, -half, 0.0),
@@ -209,15 +213,16 @@ private class MarkerTracker(
     }
 
     private fun detect(gray: Mat): FloatArray? {
+        facade?.let { return it.detect(gray, intrinsics, distortion) }
+        val marker = checkNotNull(anchor)
         val corners = mutableListOf<Mat>()
         val ids = Mat()
         val imagePoints = MatOfPoint2f()
         val rotationVector = Mat()
         val translation = Mat()
-        val rotationMatrix = Mat()
         try {
-            detector.detectMarkers(gray, corners, ids)
-            val index = corners.indices.firstOrNull { ids.get(it, 0)[0].toInt() == anchor.id } ?: return null
+            checkNotNull(detector).detectMarkers(gray, corners, ids)
+            val index = corners.indices.firstOrNull { ids.get(it, 0)[0].toInt() == marker.id } ?: return null
             val observed = corners[index]
             imagePoints.fromArray(*Array(4) { i ->
                 val xy = observed.get(0, i)
@@ -226,25 +231,15 @@ private class MarkerTracker(
             if (Imgproc.contourArea(imagePoints) < 400.0) return null
             if (!Calib3d.solvePnP(corners3d, imagePoints, intrinsics, distortion, rotationVector, translation,
                     false, Calib3d.SOLVEPNP_IPPE_SQUARE)) return null
-            if (translation.get(2, 0)[0] <= 0) return null
-            Calib3d.Rodrigues(rotationVector, rotationMatrix)
-            // OpenCV looks along +Z with Y down. The render camera looks along -Z with Y up.
-            val transform = FloatArray(16)
-            for (row in 0..2) {
-                val sign = if (row == 0) 1 else -1
-                for (column in 0..2) transform[column * 4 + row] =
-                    (sign * rotationMatrix.get(row, column)[0]).toFloat()
-                transform[12 + row] = (sign * translation.get(row, 0)[0]).toFloat()
-            }
-            transform[15] = 1f
-            return transform
+            return cameraPoseTransform(rotationVector, translation)
         } finally {
             corners.forEach(Mat::release)
-            listOf(ids, imagePoints, rotationVector, translation, rotationMatrix).forEach(Mat::release)
+            listOf(ids, imagePoints, rotationVector, translation).forEach(Mat::release)
         }
     }
 
     fun release() {
+        facade?.close()
         listOf(intrinsics, corners3d, distortion, yuv, color, rotated).forEach(Mat::release)
     }
 }

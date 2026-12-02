@@ -35,7 +35,8 @@ internal fun MarkerArScene(
     onStatus: (String) -> Unit,
     interaction: DetailInteraction? = null,
 ) {
-    val anchor = requireNotNull(model.marker)
+    val visual = model.useVisualAnchor
+    val anchor = if (visual) null else requireNotNull(model.marker)
     val context = LocalContext.current
     val activityView = LocalView.current
     val displayRotation = when (activityView.display?.rotation) {
@@ -63,10 +64,10 @@ internal fun MarkerArScene(
     }
     var frame by remember { mutableStateOf<MarkerFrame?>(null) }
     var cameraError by remember { mutableStateOf<String?>(null) }
-    LifecycleResumeEffect(anchor, supported, displayRotation) {
+    LifecycleResumeEffect(model, supported, displayRotation) {
         cameraError = null
         val camera = if (supported) {
-            MarkerCamera(context, anchor, displayRotation, { frame = it }, {
+            MarkerCamera(context, anchor, visual, displayRotation, { frame = it }, {
                 frame = null
                 cameraError = it
             }).also { it.start() }
@@ -79,12 +80,14 @@ internal fun MarkerArScene(
 
     val current = frame
     val status = when {
-        !supported -> "Распознавание меток недоступно на этом устройстве."
+        !supported -> "Распознавание по камере недоступно на этом устройстве."
         cameraError != null -> cameraError.orEmpty()
         current == null -> "Открываем заднюю камеру…"
         loaded?.isFailure == true -> "Не удалось загрузить 3D-модель."
-        current.transform == null -> "Наведите камеру на метку № ${anchor.id} и держите её в кадре."
+        current.transform == null && visual -> "Держите в кадре красную дверь и несколько окон белого здания."
+        current.transform == null -> "Наведите камеру на метку № ${anchor?.id} и держите её в кадре."
         loaded == null -> "Загружаем 3D-модель…"
+        visual -> "Фасад распознан · пробное положение, без обмера фундамента."
         else -> "Реконструкция 1:1 · Держите метку в кадре."
     }
     SideEffect { onStatus(status) }
@@ -132,8 +135,9 @@ internal fun MarkerArScene(
                 val bounds = modelInstance.asset.boundingBox
                 Node(isVisible = false, apply = { parentNode[0] = this }) {
                     Node(
-                        position = Position(anchor.rightMeters, anchor.upMeters, anchor.outwardMeters),
-                        rotation = Rotation(0f, anchor.yawDegrees, 0f),
+                        position = if (visual) Position(0f, 0f, 6f)
+                            else Position(checkNotNull(anchor).rightMeters, anchor.upMeters, anchor.outwardMeters),
+                        rotation = Rotation(0f, anchor?.yawDegrees ?: 0f, 0f),
                     ) {
                         ModelNode(
                             modelInstance = modelInstance,

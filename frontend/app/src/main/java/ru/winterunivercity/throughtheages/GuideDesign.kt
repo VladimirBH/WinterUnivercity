@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -194,6 +197,15 @@ internal fun CatalogPhoto(
     description: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
+    val photo = rememberCatalogPhoto(path)
+    if (photo.painter != null) Image(photo.painter, description, modifier, contentScale = contentScale)
+    else if (path != null && isGuideMedia(path)) Box(modifier)
+}
+
+internal data class CatalogPhotoState(val painter: Painter?, val loading: Boolean = false)
+
+@Composable
+internal fun rememberCatalogPhoto(path: String?): CatalogPhotoState {
     val drawable = when (path) {
         "/media/today.jpg" -> R.drawable.lazarus_today
         "/media/drawing.jpg" -> R.drawable.lazarus_drawing
@@ -201,12 +213,12 @@ internal fun CatalogPhoto(
         else -> null
     }
     if (drawable != null) {
-        GuideImage(drawable, modifier, description, contentScale)
-        return
+        return CatalogPhotoState(painterResource(drawable))
     }
-    if (path == null || !isGuideMedia(path)) return
+    if (path == null || !isGuideMedia(path)) return CatalogPhotoState(null)
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, context, path) {
+    val image by produceState<Result<ImageBitmap>?>(null, context, path) {
+        value = null
         value = withContext(Dispatchers.IO) {
             val files = GuideFiles(context)
             try {
@@ -215,21 +227,22 @@ internal fun CatalogPhoto(
                 fun openImage() = if (bundled != null) context.assets.open(bundled) else downloaded?.inputStream()
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 openImage()?.use { BitmapFactory.decodeStream(it, null, options) }
-                if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
+                if (options.outWidth <= 0 || options.outHeight <= 0) throw IOException("Catalog image unavailable")
                 options.inSampleSize = 1
                 while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 2048) {
                     options.inSampleSize *= 2
                 }
                 options.inJustDecodeBounds = false
-                openImage()?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
-            } catch (_: IOException) {
-                null
+                val bitmap = openImage()?.use { BitmapFactory.decodeStream(it, null, options) }
+                    ?: throw IOException("Could not decode catalog image")
+                Result.success(bitmap.asImageBitmap())
+            } catch (error: IOException) {
+                Result.failure(error)
             }
         }
     }
-    val bitmap = image
-    if (bitmap != null) Image(bitmap, description, modifier, contentScale = contentScale)
-    else Box(modifier)
+    val bitmap = image?.getOrNull()
+    return CatalogPhotoState(remember(bitmap) { bitmap?.let(::BitmapPainter) }, loading = image == null)
 }
 
 @Composable

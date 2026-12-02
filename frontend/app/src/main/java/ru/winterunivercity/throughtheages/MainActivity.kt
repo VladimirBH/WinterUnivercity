@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MAP, MONUMENT, ERAS, AR, MODEL, OFFLINE_COMPARISON, SOURCE, DETAIL_QUEST }
+private enum class Screen { MAP, MONUMENT, ERAS, AR, MODEL, OFFLINE_COMPARISON, PHOTO, SOURCE, DETAIL_QUEST }
 private data class Subject(val title: String, val builtYear: Int?) : Serializable {
     val attribution get() = title.uppercase(Locale.ROOT) + (builtYear?.let { " · $it" } ?: "")
 }
@@ -108,10 +108,11 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
     var visitorLocation by remember { mutableStateOf<android.location.Location?>(null) }
     var cameraRequest by rememberSaveable { mutableStateOf<ChurchModel?>(null) }
 
-    val mapState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val destination = navigation.last()
     val parent = navigation.getOrNull(navigation.lastIndex - 1)
     val immersive = destination.screen == Screen.AR
+    val dark = immersive || destination.screen == Screen.PHOTO
     val onBack: () -> Unit = {
         if (cameraRequest != null) cameraRequest = null
         else if (navigation.size > 1) navigation = ArrayList(navigation.dropLast(1))
@@ -129,9 +130,9 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
     }
 
     BackHandler(enabled = cameraRequest != null || navigation.size > 1, onBack = onBack)
-    SideEffect { updateBars(immersive) }
+    SideEffect { updateBars(dark) }
     val background = when {
-        immersive -> Night
+        dark -> Night
         destination.screen == Screen.MAP -> Card
         else -> Paper
     }
@@ -141,7 +142,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
             val path = destination.path
             when (destination.screen) {
                 Screen.MAP -> GuideData(path, load = api::map) { map ->
-                    mapState.SaveableStateProvider(path) {
+                    screenState.SaveableStateProvider(path) {
                         MapScreen(map, api, visitorLocation, { visitorLocation = it },
                             onOpen = { open(Destination(Screen.MONUMENT, it)) },
                             onAr = { monument ->
@@ -186,16 +187,21 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                 Screen.MODEL -> ReconstructionModelScreen(
                     requireNotNull(destination.subject).title, requireNotNull(destination.model), onBack,
                 )
-                Screen.OFFLINE_COMPARISON -> GuideData(path, onBack, api::comparison) { comparison ->
-                    val subject = requireNotNull(destination.subject)
-                    OfflineComparisonScreen(
-                        comparison, subject.title, onBack,
-                        onSource = { open(Destination(Screen.SOURCE, comparison.source, subject)) },
-                        onCamera = {
-                            if (parent?.screen == Screen.ERAS && parent.path == comparison.ar) onBack()
-                            else open(Destination(Screen.ERAS, comparison.ar, subject))
-                        },
-                    )
+                Screen.PHOTO -> ComparisonPhotoScreen(path, requireNotNull(destination.subject).title, onBack)
+                Screen.OFFLINE_COMPARISON -> screenState.SaveableStateProvider("comparison:$path") {
+                    GuideData(path, onBack, api::comparison) { comparison ->
+                        val subject = requireNotNull(destination.subject)
+                        OfflineComparisonScreen(
+                            comparison, subject.title, onBack,
+                            onSource = { open(Destination(Screen.SOURCE, comparison.source, subject)) },
+                            onCamera = {
+                                if (parent?.screen == Screen.ERAS && parent.path == comparison.ar) onBack()
+                                else open(Destination(Screen.ERAS, comparison.ar, subject))
+                            },
+                            onPhoto = { image, title -> open(Destination(Screen.PHOTO, image, Subject(title, null))) },
+                            onModel = { model -> open(Destination(Screen.MODEL, path, subject, model)) },
+                        )
+                    }
                 }
                 Screen.SOURCE -> GuideData(path, onBack, api::source) { source ->
                     HistoricalSourceScreen(

@@ -56,6 +56,7 @@ internal data class Era(
     val title: String,
     val description: String,
     val image: String?,
+    val model: ChurchModel?,
 )
 
 internal data class Comparison(val title: String, val eras: List<Era>, val source: String, val ar: String)
@@ -78,8 +79,11 @@ internal data class ArGuide(
 internal data class ChurchModel(val url: String, val label: String, val site: ArSite?, val localPlacement: Boolean = false,
     val marker: MarkerAnchor? = null,
     val useMarker: Boolean = false,
+    val useVisualAnchor: Boolean = false,
     val viewId: String = url,
 ) : java.io.Serializable {
+    val hasVisualAnchor get() = url.substringAfterLast('/') == "Lazarus_1862_AR.glb"
+
     // Keep progress written by builds that stored bundled paths.
     val progressId get() = url.replaceFirst("/media/3dModeling/", "models/")
 }
@@ -132,6 +136,7 @@ internal class GuideApi(context: Context) {
                 Era(
                     era.getString("id"), era.getString("label"), era.getString("title"),
                     era.getString("description"), era.optionalText("image"),
+                    era.optionalText("modelUrl")?.let { churchModel(it, era.getString("label")) },
                 )
             },
             getString("source"),
@@ -178,12 +183,12 @@ internal class GuideApi(context: Context) {
     private fun JSONObject.markers() = optJSONObject("markerAnchors")
         ?: assets.open("marker-anchors.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
 
-    private fun churchModel(url: String, label: String, placements: JSONObject?, markers: JSONObject): ChurchModel? {
+    private fun churchModel(url: String, label: String, placements: JSONObject? = null, markers: JSONObject? = null): ChurchModel? {
         if (!isGuideMedia(url) || !url.endsWith(".glb", ignoreCase = true)) return null
         val filename = Uri.decode(url.substringAfterLast('/'))
         return ChurchModel(
             url, label, placements?.optJSONObject(filename)?.let(::parseArSite),
-            marker = markers.optJSONObject(filename)?.let(MarkerAnchor::parse),
+            marker = markers?.optJSONObject(filename)?.let(MarkerAnchor::parse),
         )
     }
 

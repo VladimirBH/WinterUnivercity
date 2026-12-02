@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +52,6 @@ internal fun MapScreen(
     var locationRequest by remember { mutableIntStateOf(0) }
     var routeRequested by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf<Location?>(null) }
-    var schematic by rememberSaveable { mutableStateOf(false) }
     var selectedPath by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = markers.firstOrNull { it.card == selectedPath }
     var mode by remember(selectedPath) { mutableStateOf(TravelMode.WALK) }
@@ -100,7 +98,7 @@ internal fun MapScreen(
             routeRequested = false
         }
         selectedPath = path
-        if (!schematic && location == null && context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (geographic.isNotEmpty() && location == null && context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
             == PackageManager.PERMISSION_GRANTED) locationRequest++
         if (sheet.currentValue == SheetValue.PartiallyExpanded && selected?.card == path) {
             scope.launch { sheet.expand() }
@@ -117,11 +115,7 @@ internal fun MapScreen(
         } else scope.launch { sheet.partialExpand() }
     }
     Column(Modifier.fillMaxSize().background(Paper)) {
-        MapToolbar(map, schematic, geographic.isNotEmpty()) {
-            schematic = !schematic
-            origin = null
-            routeRequested = false
-        }
+        MapToolbar(map)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val peek = (38.dp + with(LocalDensity.current) { 30.sp.toDp() }).coerceAtMost(maxHeight * .40f)
             val maxSheet = (maxHeight * if (route == null) .76f else .63f).coerceAtLeast(peek)
@@ -188,13 +182,11 @@ internal fun MapScreen(
                                     Text(distance, color = Ink, fontWeight = FontWeight.SemiBold)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text("Моё местоположение", Modifier.clickable {
-                                            schematic = false
                                             locationRequest++
                                         }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically), color = Ink)
                                     }
                                     if (selected.latitude != null && selected.longitude != null) {
                                         GuideAction("Построить маршрут", {
-                                            schematic = false
                                             routeRequested = true
                                             locationRequest++
                                         }, if (detail?.detailQuest != null) ActionStyle.OUTLINE else ActionStyle.ACCENT, icon = Glyph.COMPASS)
@@ -244,7 +236,7 @@ internal fun MapScreen(
                     val placeable = measurable.measure(constraints.copy(minHeight = top, maxHeight = top))
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                 }.clipToBounds()
-                if (schematic || geographic.isEmpty()) NeighborhoodMap(map, mapModifier, ::select)
+                if (geographic.isEmpty()) NeighborhoodMap(map, mapModifier, ::select)
                 else LocatedCityMap(geographic, mapModifier, ::select, locationRequest, route) { fix ->
                     onLocation(fix)
                     if (routeRequested) {
@@ -259,24 +251,11 @@ internal fun MapScreen(
 }
 
 @Composable
-private fun MapToolbar(map: GuideMap, schematic: Boolean, canSwitch: Boolean, onSwitch: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(map.title, color = Ink, fontSize = 27.sp, lineHeight = 32.sp,
-                fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
-            Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 17.sp)
-        }
-        if (canSwitch) Box(
-            Modifier.size(48.dp).clip(CircleShape).background(if (schematic) PaleYellow else Border.copy(alpha = .5f))
-                .clickable(role = Role.Button, onClick = onSwitch)
-                .semantics { contentDescription = if (schematic) "Карта города" else "Схема прогулки" },
-            contentAlignment = Alignment.Center,
-        ) { GuideGlyph(Glyph.LAYERS, Ink, Modifier.size(20.dp)) }
-
+private fun MapToolbar(map: GuideMap) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Text(map.title, color = Ink, fontSize = 27.sp, lineHeight = 32.sp,
+            fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
+        Text(map.city, color = Muted, fontSize = 13.sp, lineHeight = 17.sp)
     }
 }
 

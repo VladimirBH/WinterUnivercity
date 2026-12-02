@@ -2,6 +2,7 @@ package ru.winterunivercity.throughtheages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,8 @@ internal fun OfflineComparisonScreen(
     onBack: () -> Unit,
     onSource: () -> Unit,
     onCamera: (() -> Unit)?,
+    onPhoto: (String, String) -> Unit,
+    onModel: (ChurchModel) -> Unit,
 ) {
     GuidePage {
         GuideHeader("Сравнение эпох", onBack)
@@ -85,7 +89,12 @@ internal fun OfflineComparisonScreen(
         Spacer(Modifier.height(20.dp))
         comparison.eras.forEachIndexed { index, era ->
             if (index > 0) Spacer(Modifier.height(12.dp))
-            BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))) {
+            val image = era.image
+            val openPhoto = if (image == null) Modifier else Modifier.clickable(
+                role = Role.Button, onClickLabel = "Открыть на весь экран",
+                onClick = { onPhoto(image, era.title) },
+            )
+            BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(openPhoto)) {
                 val tileWidth = maxWidth
                 val height = tileWidth * (if (era.id == "today") (190f / 350f) else (239f / 350f))
                 val today = era.id == "today"
@@ -100,8 +109,8 @@ internal fun OfflineComparisonScreen(
                             era.title, ContentScale.Fit,
                         )
                     }
-                } else {
-                    CatalogPhoto(era.image, Modifier.fillMaxWidth().height(height), era.title)
+                } else if (image != null) {
+                    CatalogPhoto(image, Modifier.fillMaxWidth().height(height), era.title)
                 }
                 val suffix = if (today) era.title.lowercase(Locale.ROOT) else "реконструкция"
                 Text(
@@ -109,6 +118,18 @@ internal fun OfflineComparisonScreen(
                     Modifier.padding(12.dp).background(Card, RoundedCornerShape(6.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
                     color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 )
+                if (image != null) {
+                    Text(
+                        "На весь экран",
+                        Modifier.align(Alignment.BottomEnd).padding(10.dp)
+                            .background(Card, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
+                        color = Ink, fontSize = 12.sp,
+                    )
+                }
+            }
+            era.model?.let { model ->
+                Spacer(Modifier.height(6.dp))
+                GuideAction("Открыть 3D-модель · ${era.label}", { onModel(model) }, ActionStyle.OUTLINE, arrow = true, height = 48)
             }
         }
         Spacer(Modifier.height(20.dp))

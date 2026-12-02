@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.ar.core.ArCoreApk
 
-private enum class CameraMode { GEOSPATIAL, LOCAL, MARKER }
+private enum class CameraMode { GEOSPATIAL, LOCAL, MARKER, VISUAL }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,9 +50,13 @@ internal fun CameraRequestSheet(
     var denied by rememberSaveable(model.url) { mutableStateOf<CameraMode?>(null) }
 
     fun open(mode: CameraMode) {
-        onCamera(model.copy(localPlacement = mode == CameraMode.LOCAL, useMarker = mode == CameraMode.MARKER))
+        onCamera(model.copy(
+            localPlacement = mode == CameraMode.LOCAL,
+            useMarker = mode == CameraMode.MARKER,
+            useVisualAnchor = mode == CameraMode.VISUAL,
+        ))
     }
-    fun permissions(mode: CameraMode) = if (mode == CameraMode.MARKER) arrayOf(Manifest.permission.CAMERA)
+    fun permissions(mode: CameraMode) = if (mode == CameraMode.MARKER || mode == CameraMode.VISUAL) arrayOf(Manifest.permission.CAMERA)
         else arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     fun permitted(mode: CameraMode) = permissions(mode).all {
         context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
@@ -95,6 +99,7 @@ internal fun CameraRequestSheet(
             val instruction = when {
                 canLocate && BuildConfig.GEOSPATIAL_CONFIGURED -> "На месте направьте камеру на фасады. Google ARCore использует камеру и точное местоположение для привязки модели."
                 canLocate -> "На месте разрешите камеру и точное местоположение. Модель появится по координатам объекта."
+                model.hasVisualAnchor -> "Для пробной привязки без метки наведите камеру на длинное белое здание с красной дверью."
                 model.marker != null -> "На месте наведите камеру на метку, чтобы увидеть реконструкцию."
                 model.site != null && availability == null -> "Проверяем поддержку AR…"
                 else -> "На этом устройстве можно изучить реконструкцию без камеры."
@@ -114,12 +119,16 @@ internal fun CameraRequestSheet(
                         GuideAction("По спутникам без интернета", { request(CameraMode.LOCAL) }, ActionStyle.OUTLINE, Glyph.COMPASS)
                     }
                 }
+                if (model.hasVisualAnchor) {
+                    GuideAction("По фасаду · пробный режим", { request(CameraMode.VISUAL) },
+                        if (canLocate) ActionStyle.OUTLINE else ActionStyle.ACCENT, Glyph.CAMERA)
+                }
                 if (model.marker != null) {
                     GuideAction("Сканировать метку", { request(CameraMode.MARKER) },
-                        if (canLocate) ActionStyle.OUTLINE else ActionStyle.ACCENT, Glyph.SCAN)
+                        if (canLocate || model.hasVisualAnchor) ActionStyle.OUTLINE else ActionStyle.ACCENT, Glyph.SCAN)
                 }
                 denied?.let { mode ->
-                    val detail = if (mode == CameraMode.MARKER) "камере" else "камере и точному местоположению"
+                    val detail = if (mode == CameraMode.MARKER || mode == CameraMode.VISUAL) "камере" else "камере и точному местоположению"
                     Text("Разрешите доступ к $detail в настройках телефона или выберите просмотр без камеры.",
                         color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
                 }

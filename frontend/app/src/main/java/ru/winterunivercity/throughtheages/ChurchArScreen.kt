@@ -64,7 +64,7 @@ internal fun ChurchArScreen(
             ) {
                 Text("Реконструкция в AR", color = OnNight, fontFamily = GuideHeadingFont, fontSize = 22.sp)
                 Text(status, color = NightText, fontSize = 14.sp, lineHeight = 20.sp)
-                if (!model.useMarker && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
+                if (!model.useMarker && !model.useVisualAnchor && !local) GuideAction("Привязка без интернета", { local = true }, ActionStyle.DARK_OUTLINE)
                 GuideAction("Смотреть без камеры", onWithoutCamera, ActionStyle.DARK_OUTLINE)
             }
         }
@@ -79,7 +79,7 @@ internal fun ChurchCameraScene(
     onStatus: (String) -> Unit,
     interaction: DetailInteraction? = null,
 ) {
-    if (model.useMarker) {
+    if (model.useMarker || model.useVisualAnchor) {
         MarkerArScene(model, onStatus, interaction)
     } else key(model, local) {
         ChurchArScene(model, local, onFallback, onStatus, interaction)
