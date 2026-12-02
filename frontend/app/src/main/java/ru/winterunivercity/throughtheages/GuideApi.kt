@@ -19,14 +19,8 @@ internal data class Marker(
     val latitude: Double?,
     val longitude: Double?,
     val thumbnail: String?,
-) {
-    val mapLabel: String
-        get() = when (card.substringAfterLast('/')) {
-            "tserkov-lazarya" -> "Церковь Лазаря"
-            "tserkov-petra-i-pavla-v-kozhevnikah" -> "Церковь Петра и Павла"
-            else -> title
-        }
-}
+    val detailQuest: String?,
+)
 
 internal data class GuideMap(
     val title: String,
@@ -39,7 +33,9 @@ internal data class GuideMap(
 internal data class Monument(
     val title: String,
     val ensemble: String,
+    val subtitle: String,
     val builtYear: Int?,
+    val builtYearEnd: Int?,
     val dismantledYear: Int?,
     val description: String,
     val address: String,
@@ -48,6 +44,8 @@ internal data class Monument(
     val thumbnail: String?,
     val hint: String?,
     val detailQuest: String?,
+    val hasArModel: Boolean,
+    val hasReconstructionSource: Boolean,
 )
 
 internal data class Era(
@@ -80,9 +78,15 @@ internal data class ChurchModel(val url: String, val label: String, val site: Ar
     val marker: MarkerAnchor? = null,
     val useMarker: Boolean = false,
     val useVisualAnchor: Boolean = false,
+    val manualPlacement: Boolean = false,
+    val useCameraOverlay: Boolean = false,
     val viewId: String = url,
 ) : java.io.Serializable {
-    val hasVisualAnchor get() = url.substringAfterLast('/') == "Lazarus_1862_AR.glb"
+    val visualAnchor get() = when (Uri.decode(url.substringAfterLast('/'))) {
+        "Lazarus_1862_AR.glb" -> FacadeAnchor.LAZARUS
+        "Peter_Paul_Kozhevniki_XIX_v8.glb" -> FacadeAnchor.PETER_PAUL
+        else -> null
+    }
 
     // Keep progress written by builds that stored bundled paths.
     val progressId get() = url.replaceFirst("/media/3dModeling/", "models/")
@@ -91,6 +95,9 @@ internal data class ChurchModel(val url: String, val label: String, val site: Ar
 internal class GuideApi(context: Context) {
     private val assets = context.applicationContext.assets
     private val files = GuideFiles(context)
+    private val bundledCatalog by lazy {
+        assets.open("catalog.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+    }
 
     suspend fun map(path: String): GuideMap = document(path) {
         val route = getJSONObject("route")
@@ -99,14 +106,17 @@ internal class GuideApi(context: Context) {
             getString("city"),
             getJSONArray("markers").items { index ->
                 val marker = getJSONObject(index)
+                val card = marker.getString("card")
                 Marker(
                     marker.getString("title"),
                     marker.getString("subtitle"),
-                    marker.getString("card"),
+                    card,
                     Offset(marker.getDouble("x").toFloat(), marker.getDouble("y").toFloat()),
                     marker.optDouble("latitude").takeIf { it in -90.0..90.0 },
                     marker.optDouble("longitude").takeIf { it in -180.0..180.0 },
                     marker.optionalText("thumbnail"),
+                    if (marker.has("detailQuest")) marker.optionalText("detailQuest")
+                    else bundledEntry(card)?.optionalText("detailQuest"),
                 )
             },
             route.getString("label"),
@@ -118,13 +128,17 @@ internal class GuideApi(context: Context) {
     }
 
     suspend fun monument(path: String): Monument = document(path) {
+        val bundled = bundledEntry(path)
         Monument(
             getString("title"), getString("ensemble"),
-            getNullableYear("builtYear"), getNullableYear("dismantledYear"), getString("description"),
+            optString("subtitle"), getNullableYear("builtYear"), getNullableYear("builtYearEnd"),
+            getNullableYear("dismantledYear"), getString("description"),
             getString("address"),
             getString("source"), getString("ar"),
             optionalText("thumbnail"), optionalText("hint"),
-            optionalText("detailQuest") ?: bundledEntry(path)?.optionalText("detailQuest"),
+            optionalText("detailQuest") ?: bundled?.optionalText("detailQuest"),
+            optBoolean("hasArModel", bundled?.optBoolean("hasArModel") == true),
+            optBoolean("hasReconstructionSource", bundled?.optBoolean("hasReconstructionSource") == true),
         )
     }
 
@@ -146,7 +160,20 @@ internal class GuideApi(context: Context) {
 
     suspend fun source(path: String): HistoricalSource = document(path) { parseSource() }
 
-    suspend fun detailQuest(path: String): DetailQuest = document(path) {
+    suspend fun detailQuest(path: String): DetailQuest = document(path) { parseDetailQuest() }
+
+    suspend fun detailQuestPreview(path: String): DetailQuest? = withContext(Dispatchers.IO) {
+        for (origin in files.origins) {
+            try {
+                return@withContext JSONObject(files.cached(origin, path).readText()).parseDetailQuest()
+            } catch (_: IOException) {
+            } catch (_: JSONException) {
+            }
+        }
+        bundledEntry(path)?.parseDetailQuest()
+    }
+
+    private fun JSONObject.parseDetailQuest(): DetailQuest {
         val modelData = getJSONObject("model")
         val model = churchModel(modelData.getString("modelUrl"), modelData.getString("label"), optJSONObject("placements"), markers())
             ?: throw IOException("Quest model unavailable")
@@ -160,7 +187,7 @@ internal class GuideApi(context: Context) {
         if (tasks.isEmpty() || tasks.map { it.id }.toSet().size != tasks.size) {
             throw JSONException("Invalid quest tasks")
         }
-        DetailQuest(model, getJSONObject("source").parseSource(), tasks)
+        return DetailQuest(model, getJSONObject("source").parseSource(), tasks)
     }
 
     suspend fun ar(path: String): ArGuide = document(path) {
@@ -221,10 +248,7 @@ internal class GuideApi(context: Context) {
         entry.parse()
     }
 
-    private fun bundledEntry(path: String): JSONObject? =
-        assets.open("catalog.json").bufferedReader(Charsets.UTF_8).use {
-            JSONObject(it.readText()).optJSONObject(path)
-        }
+    private fun bundledEntry(path: String): JSONObject? = bundledCatalog.optJSONObject(path)
 }
 
 private fun JSONObject.parseSource() = HistoricalSource(

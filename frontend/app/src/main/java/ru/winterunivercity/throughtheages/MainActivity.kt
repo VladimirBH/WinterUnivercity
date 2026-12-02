@@ -148,11 +148,13 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                             onAr = { monument ->
                                 open(Destination(Screen.ERAS, monument.ar, Subject(monument.title, monument.builtYear)))
                             },
-                            onQuest = ::openQuest,
+                            onQuest = { questPath, title ->
+                                open(Destination(Screen.DETAIL_QUEST, questPath, Subject(title, null)))
+                            },
                         )
                     }
                 }
-                Screen.MONUMENT -> GuideData(path, onBack, api::monument) { monument ->
+                Screen.MONUMENT -> GuideData(path, onBack, api::monument, title = "Об объекте") { monument ->
                     val subject = Subject(monument.title, monument.builtYear)
                     MonumentDetails(
                         monument, onBack,
@@ -161,7 +163,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                         onQuest = monument.detailQuest?.let { { openQuest(monument) } },
                     )
                 }
-                Screen.ERAS -> GuideData(path, onBack, api::ar) { guide ->
+                Screen.ERAS -> GuideData(path, onBack, api::ar, title = "Выбор эпохи") { guide ->
                     val subject = requireNotNull(destination.subject)
                     val selected = guide.models.firstOrNull { it.viewId == destination.model?.viewId }
                         ?: guide.models.firstOrNull { it.site != null || it.marker != null }
@@ -170,6 +172,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                         subject.title, guide.models, selected, onBack,
                         onSelect = { replace(destination.copy(model = it)) },
                         onCamera = { cameraRequest = it },
+                        onManual = { cameraRequest = it.copy(manualPlacement = true) },
                         onModel = { open(Destination(Screen.MODEL, path, subject, it)) },
                         onComparison = {
                             val comparison = Destination(Screen.OFFLINE_COMPARISON, guide.fallbackUrl, subject)
@@ -189,7 +192,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                 )
                 Screen.PHOTO -> ComparisonPhotoScreen(path, requireNotNull(destination.subject).title, onBack)
                 Screen.OFFLINE_COMPARISON -> screenState.SaveableStateProvider("comparison:$path") {
-                    GuideData(path, onBack, api::comparison) { comparison ->
+                    GuideData(path, onBack, api::comparison, title = "Сравнение эпох") { comparison ->
                         val subject = requireNotNull(destination.subject)
                         OfflineComparisonScreen(
                             comparison, subject.title, onBack,
@@ -203,14 +206,14 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                         )
                     }
                 }
-                Screen.SOURCE -> GuideData(path, onBack, api::source) { source ->
+                Screen.SOURCE -> GuideData(path, onBack, api::source, title = "Источники", centered = true) { source ->
                     HistoricalSourceScreen(
                         source, requireNotNull(destination.subject).attribution,
                         onBack = onBack,
                         onHome = { navigation = arrayListOf(navigation.first()) },
                     )
                 }
-                Screen.DETAIL_QUEST -> GuideData(path, onBack, api::detailQuest) { quest ->
+                Screen.DETAIL_QUEST -> GuideData(path, onBack, api::detailQuest, preview = api::detailQuestPreview, title = "Найди деталь") { quest ->
                     DetailQuestScreen(path, requireNotNull(destination.subject).title, quest, onBack)
                 }
             }
@@ -218,6 +221,7 @@ private fun ThroughTheAges(updateBars: (Boolean) -> Unit) {
                 val subject = requireNotNull(destination.subject)
                 CameraRequestSheet(
                     request,
+                    startDefaultMode = true,
                     onDismiss = { cameraRequest = null },
                     onCamera = { model ->
                         cameraRequest = null
@@ -267,21 +271,17 @@ internal fun NeighborhoodMap(map: GuideMap, modifier: Modifier, onMonumentClick:
             GuideGlyph(Glyph.COMPASS, Color(0xFF315547), Modifier.size(22.dp))
         }
         for (marker in map.markers) {
-            Column(
-                Modifier.offset(maxWidth * marker.position.x - 75.dp, maxHeight * marker.position.y - 62.dp)
-                    .width(150.dp).semantics { contentDescription = marker.title }
+            Box(
+                Modifier.offset(maxWidth * marker.position.x - 22.dp, maxHeight * marker.position.y - 36.dp)
+                    .size(44.dp).semantics { contentDescription = marker.title }
                     .clickable(role = Role.Button) { onMonumentClick(marker.card) },
-                horizontalAlignment = Alignment.CenterHorizontally,
+                contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painterResource(R.drawable.city_map_pin),
                     contentDescription = null,
-                    modifier = Modifier.size(50.dp, 62.dp),
+                    modifier = Modifier.size(23.dp, 28.dp),
                     contentScale = ContentScale.FillBounds,
-                )
-                Text(
-                    marker.mapLabel, color = Ink, fontSize = 12.sp,
-                    modifier = Modifier.background(Card, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
         }
@@ -317,18 +317,21 @@ internal fun ColumnScope.SheetHandle() {
 }
 
 @Composable
-internal fun MonumentYears(built: Int?, dismantled: Int?) {
+internal fun MonumentYears(built: Int?, builtEnd: Int?, dismantled: Int?) {
     if (built == null && dismantled == null) return
     Row(Modifier.fillMaxWidth()) {
-        if (built != null) MonumentYear(built, "Год постройки", Modifier.fillMaxWidth(.437f))
-        if (dismantled != null) MonumentYear(dismantled, "Год разборки")
+        if (built != null) {
+            val date = if (builtEnd != null && builtEnd != built) "$built–$builtEnd" else built.toString()
+            MonumentYear(date, "Постройка", Modifier.fillMaxWidth(.53f))
+        }
+        if (dismantled != null) MonumentYear(dismantled.toString(), "Год утраты")
     }
 }
 
 @Composable
-private fun MonumentYear(year: Int, label: String, modifier: Modifier = Modifier) {
+private fun MonumentYear(year: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(year.toString(), color = Ink, fontSize = 25.sp, lineHeight = 30.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold)
+        Text(year, color = Ink, fontSize = 25.sp, lineHeight = 30.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold)
         Text(label, Modifier.padding(top = 4.dp), color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
@@ -341,10 +344,10 @@ private fun MonumentDetails(
     onSource: () -> Unit,
     onQuest: (() -> Unit)?,
 ) {
-    GuidePage {
-        GuideHeader("Об объекте", onBack)
+    GuidePage("Об объекте", onBack) {
         Spacer(Modifier.height(21.dp))
-        Text(monument.ensemble, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
+        val context = monument.ensemble.ifBlank { monument.subtitle }
+        if (context.isNotBlank()) Text(context, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(7.dp))
         Text(monument.title, color = Ink, fontSize = 35.sp, lineHeight = 41.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.05).sp)
         onQuest?.let {
@@ -358,7 +361,7 @@ private fun MonumentDetails(
             description = monument.title,
         )
         Spacer(Modifier.height(17.dp))
-        MonumentYears(monument.builtYear, monument.dismantledYear)
+        MonumentYears(monument.builtYear, monument.builtYearEnd, monument.dismantledYear)
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = Border)
         Spacer(Modifier.height(16.dp))
@@ -377,8 +380,14 @@ private fun MonumentDetails(
         }
         Spacer(Modifier.height(22.dp))
         Spacer(Modifier.weight(1f))
-        GuideAction("Смотреть реконструкцию", onAr, ActionStyle.ACCENT, Glyph.SCAN, arrow = true, radius = 16)
-        Spacer(Modifier.height(10.dp))
-        GuideAction("Как восстановили облик", onSource, ActionStyle.OUTLINE, icon = Glyph.DOCUMENT, height = 50)
+        GuideAction("Смотреть в AR", onAr, ActionStyle.ACCENT, Glyph.SCAN,
+            arrow = monument.hasArModel, radius = 16, enabled = monument.hasArModel)
+        if (!monument.hasArModel) {
+            Text("AR-модель пока недоступна.", Modifier.padding(top = 8.dp), color = Muted, fontSize = 13.sp)
+        }
+        if (monument.hasReconstructionSource) {
+            Spacer(Modifier.height(10.dp))
+            GuideAction("Как восстановили облик", onSource, ActionStyle.OUTLINE, icon = Glyph.DOCUMENT, height = 50)
+        }
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -168,7 +167,7 @@ internal fun LocatedCityMap(points: List<Marker>, modifier: Modifier, onMonument
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (locating) {
-                        CircularProgressIndicator(Modifier.size(22.dp), color = Ink, strokeWidth = 2.dp)
+                        AppLoadingIndicator(Modifier.size(30.dp), "Определяем местоположение")
                     } else {
                         Icon(painterResource(R.drawable.ic_map_location), contentDescription = "Моё местоположение")
                     }

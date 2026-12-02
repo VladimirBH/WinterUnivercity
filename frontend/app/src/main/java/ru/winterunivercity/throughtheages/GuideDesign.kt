@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -86,24 +88,39 @@ internal enum class Glyph(val drawable: Int) {
 internal enum class ActionStyle { FILLED, OUTLINE, ACCENT, DARK_OUTLINE, PLAIN }
 
 @Composable
-internal fun GuidePage(content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewportHeight = maxHeight
-        val scroll = rememberScrollState()
-        val indicator by animateFloatAsState(if (scroll.isScrollInProgress) 0.45f else 0f, label = "scrollIndicator")
-        Column(
-            Modifier.fillMaxWidth().drawWithContent {
-                drawContent()
-                if (indicator > 0f && scroll.maxValue > 0) {
-                    val thumb = size.height * size.height / (size.height + scroll.maxValue)
-                    val top = (size.height - thumb) * scroll.value / scroll.maxValue
-                    val x = size.width - 3.dp.toPx()
-                    drawLine(Ink.copy(alpha = indicator), Offset(x, top), Offset(x, top + thumb), 2.dp.toPx())
-                }
-            }.verticalScroll(scroll)
-                .heightIn(min = viewportHeight).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
-            content = content,
-        )
+internal fun GuidePage(
+    title: String,
+    onBack: () -> Unit,
+    centered: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        GuidePageHeader(title, onBack, centered)
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+            val viewportHeight = maxHeight
+            val scroll = rememberScrollState()
+            val indicator by animateFloatAsState(if (scroll.isScrollInProgress) 0.45f else 0f, label = "scrollIndicator")
+            Column(
+                Modifier.fillMaxWidth().drawWithContent {
+                    drawContent()
+                    if (indicator > 0f && scroll.maxValue > 0) {
+                        val thumb = size.height * size.height / (size.height + scroll.maxValue)
+                        val top = (size.height - thumb) * scroll.value / scroll.maxValue
+                        val x = size.width - 3.dp.toPx()
+                        drawLine(Ink.copy(alpha = indicator), Offset(x, top), Offset(x, top + thumb), 2.dp.toPx())
+                    }
+                }.verticalScroll(scroll)
+                    .heightIn(min = viewportHeight).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun GuidePageHeader(title: String, onBack: () -> Unit, centered: Boolean = false) {
+    Box(Modifier.fillMaxWidth().zIndex(1f).background(Paper).padding(start = 20.dp, top = 12.dp, end = 20.dp)) {
+        GuideHeader(title, onBack, centered)
     }
 }
 
@@ -144,8 +161,9 @@ internal fun GuideAction(
     arrow: Boolean = false,
     radius: Int = 14,
     height: Int = 52,
+    enabled: Boolean = true,
 ) {
-    val background = when (style) {
+    val background = if (!enabled) Border else when (style) {
         ActionStyle.FILLED -> ActionDark
         ActionStyle.ACCENT -> Yellow
         else -> Color.Transparent
@@ -155,11 +173,15 @@ internal fun GuideAction(
         ActionStyle.DARK_OUTLINE -> NightBorder
         else -> Color.Transparent
     }
-    val foreground = if (style == ActionStyle.FILLED || style == ActionStyle.DARK_OUTLINE) OnNight else Ink
+    val foreground = when {
+        !enabled -> Muted
+        style == ActionStyle.FILLED || style == ActionStyle.DARK_OUTLINE -> OnNight
+        else -> Ink
+    }
     val shape = RoundedCornerShape(radius.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = height.coerceAtLeast(48).dp).clip(shape).background(background)
-            .border(1.dp, outline, shape).clickable(role = Role.Button, onClick = onClick)
+            .border(1.dp, outline, shape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

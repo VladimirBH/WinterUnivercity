@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -41,7 +40,7 @@ internal fun ComparisonPhotoScreen(path: String, title: String, onBack: () -> Un
             contentAlignment = Alignment.Center,
         ) {
             if (painter == null) {
-                if (photo.loading) CircularProgressIndicator(color = Yellow)
+                if (photo.loading) AppLoadingIndicator(Modifier.size(80.dp), "Загружаем изображение")
                 else Text("Изображение недоступно", color = OnNight)
             } else {
                 val viewport = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())

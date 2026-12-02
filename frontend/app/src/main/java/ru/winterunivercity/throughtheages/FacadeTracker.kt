@@ -10,11 +10,37 @@ import org.opencv.features2d.ORB
 import org.opencv.imgproc.Imgproc
 import kotlin.math.hypot
 
-/**
- * Experimental plane at the white building by the Lazarus site.
- * Dimensions and the model offset are estimates pending on-site measurements.
- */
-internal class FacadeTracker(assets: AssetManager) : AutoCloseable {
+// Both references use a vertical plane in meters, with +Z pointing out of the wall.
+internal enum class FacadeAnchor(
+    val reference: String,
+    val imageCorners: List<Point>,
+    val leftMeters: Double,
+    val rightMeters: Double,
+    val topMeters: Double,
+    val modelDepthOffset: Float,
+    val modelYaw: Float,
+    val instruction: String,
+    val trackedStatus: String,
+) {
+    LAZARUS(
+        "lazarus-wall.jpg",
+        listOf(Point(1.0, 12.0), Point(1072.0, 16.0), Point(1072.0, 96.0), Point(1.0, 85.0)),
+        -15.0, 15.0, 2.5, 6f, 0f,
+        "Держите в кадре красную дверь и несколько окон белого здания.",
+        "Фасад распознан · пробное положение, без обмера фундамента.",
+    ),
+    PETER_PAUL(
+        "peter-paul-west.jpg",
+        listOf(Point(148.0, 620.0), Point(1101.0, 593.0), Point(1160.0, 1094.0), Point(146.0, 1114.0)),
+        -7.0, 6.0, 6.5,
+        // The modeled west wall is at X ≈ -6.4. The rotation maps it to +Z.
+        -6.4f, 90f,
+        "Наведите камеру на кирпичный фасад с зелёной дверью. Держите дверь и арки в кадре.",
+        "Реконструкция XIX века поверх существующего здания · пробное совмещение.",
+    ),
+}
+
+internal class FacadeTracker(assets: AssetManager, private val anchor: FacadeAnchor) : AutoCloseable {
     private val features = ORB.create(2400, 1.2f, 8, 12, 0, 2, ORB.HARRIS_SCORE, 23, 12)
     private val matcher = BFMatcher.create(Core.NORM_HAMMING, false)
     private val descriptors = Mat()
@@ -22,14 +48,17 @@ internal class FacadeTracker(assets: AssetManager) : AutoCloseable {
     private val wallPoints: List<Point3>
 
     init {
-        val bitmap = assets.open("visual-anchors/lazarus-wall.jpg").use { stream ->
+        val bitmap = assets.open("visual-anchors/${anchor.reference}").use { stream ->
             requireNotNull(BitmapFactory.decodeStream(stream))
         }
         val image = Mat()
         val gray = Mat()
         val mask = Mat.zeros(bitmap.height, bitmap.width, CvType.CV_8UC1)
-        val wallCorners = MatOfPoint2f(Point(1.0, 12.0), Point(1072.0, 16.0), Point(1072.0, 96.0), Point(1.0, 85.0))
-        val metricCorners = MatOfPoint2f(Point(-15.0, 2.5), Point(15.0, 2.5), Point(15.0, 0.0), Point(-15.0, 0.0))
+        val wallCorners = MatOfPoint2f(*anchor.imageCorners.toTypedArray())
+        val metricCorners = MatOfPoint2f(
+            Point(anchor.leftMeters, anchor.topMeters), Point(anchor.rightMeters, anchor.topMeters),
+            Point(anchor.rightMeters, 0.0), Point(anchor.leftMeters, 0.0),
+        )
         val polygon = MatOfPoint(*wallCorners.toArray())
         val keypoints = MatOfKeyPoint()
         val pixels = MatOfPoint2f()
@@ -39,9 +68,11 @@ internal class FacadeTracker(assets: AssetManager) : AutoCloseable {
             Utils.bitmapToMat(bitmap, image)
             Imgproc.cvtColor(image, gray, Imgproc.COLOR_RGBA2GRAY)
             Imgproc.fillConvexPoly(mask, polygon, Scalar(255.0))
-            // Exclude the foreground car and sapling.
-            Imgproc.rectangle(mask, Point(758.0, 60.0), Point(852.0, 103.0), Scalar(0.0), -1)
-            Imgproc.rectangle(mask, Point(172.0, 40.0), Point(214.0, 103.0), Scalar(0.0), -1)
+            if (anchor == FacadeAnchor.LAZARUS) {
+                // Exclude the foreground car and sapling.
+                Imgproc.rectangle(mask, Point(758.0, 60.0), Point(852.0, 103.0), Scalar(0.0), -1)
+                Imgproc.rectangle(mask, Point(172.0, 40.0), Point(214.0, 103.0), Scalar(0.0), -1)
+            }
             features.detectAndCompute(gray, mask, keypoints, descriptors)
             referencePoints = keypoints.toArray().map { it.pt }
             pixels.fromArray(*referencePoints.toTypedArray())
@@ -86,7 +117,8 @@ internal class FacadeTracker(assets: AssetManager) : AutoCloseable {
             val indices = pairs.indices.filter { inliers.get(it, 0)[0] != 0.0 }
             if (indices.size < 10 || indices.size * 2 < pairs.size) return null
             val anchors = indices.map(ground::get)
-            if (anchors.maxOf { it.x } - anchors.minOf { it.x } < 4.0 ||
+            val minimumWidth = if (anchor == FacadeAnchor.PETER_PAUL) 3.0 else 4.0
+            if (anchors.maxOf { it.x } - anchors.minOf { it.x } < minimumWidth ||
                 anchors.maxOf { it.y } - anchors.minOf { it.y } < 0.5) return null
             val verified = indices.map(observed::get)
             imagePoints.fromArray(*verified.toTypedArray())
@@ -111,8 +143,13 @@ internal class FacadeTracker(assets: AssetManager) : AutoCloseable {
     }
 }
 
-internal fun cameraPoseTransform(rotation: Mat, translation: Mat, requireFront: Boolean = false): FloatArray? {
-    if (translation.get(2, 0)[0] <= 0) return null
+internal fun cameraPoseTransform(
+    rotation: Mat,
+    translation: Mat,
+    requireFront: Boolean = false,
+    requirePositiveDepth: Boolean = true,
+): FloatArray? {
+    if (requirePositiveDepth && translation.get(2, 0)[0] <= 0) return null
     val matrix = Mat()
     try {
         Calib3d.Rodrigues(rotation, matrix)

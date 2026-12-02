@@ -18,6 +18,7 @@ class MapMarker(MonumentSummary):
     y: float
     latitude: float | None = None
     longitude: float | None = None
+    detailQuest: str | None = None
 
 
 class Building(BaseModel):
@@ -37,6 +38,8 @@ class MonumentCard(MonumentSummary, Building):
     source: str
     sources: str
     ar: str
+    hasArModel: bool
+    hasReconstructionSource: bool
     detailQuest: str | None = None
 
 

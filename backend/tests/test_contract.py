@@ -1,4 +1,4 @@
-"""HTTP and SQLite contracts for the two-church demo catalog."""
+"""HTTP and SQLite contracts for the monument catalog."""
 
 import json
 import os
@@ -27,6 +27,13 @@ LAZARUS = "tserkov-lazarya"
 PETER_AND_PAUL = "tserkov-petra-i-pavla-v-kozhevnikah"
 COMPLEX = "tserkvi-na-bredova-zverinoy"
 MONUMENTS = {LAZARUS, PETER_AND_PAUL}
+MONUMENTS_WITHOUT_MODELS = {
+    "flora-i-lavra-na-legoshchey", "vseh-svyatyh-v-desyatinnom",
+    "nikolaya-na-rozhdestvenskom-kladbishche", "mihaila-na-prusskoy",
+    "tihvinskoy-ikony", "iverskoy-ikony", "rozhdestva-bogoroditsy-na-desyatine",
+    "blagoveshcheniya-na-gorodishche", "kirillov-monastyr", "mihaila-na-skovorodke",
+    "andreya-na-sitke", "chasovnya-chudnogo-kresta",
+}
 GEOGRAPHIC_COORDINATES = {
     LAZARUS: (58.533963, 31.278695),
     PETER_AND_PAUL: (58.533154, 31.278862),
@@ -74,16 +81,17 @@ class CatalogDatabaseTest(unittest.TestCase):
                 site.update(display="nearbyPreview")
             self.assertFalse(store.ar_guide(database, monument)["arAvailable"])
 
-    def test_offline_catalog_contains_both_monuments_and_their_documents(self):
+    def test_offline_catalog_contains_all_monuments_and_their_documents(self):
         catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
         with store.open_database(DATABASE) as database:
             guide = store.guide_map(database)
-            self.assertEqual({marker["id"] for marker in guide["markers"]}, MONUMENTS)
+            self.assertEqual({marker["id"] for marker in guide["markers"]}, MONUMENTS | MONUMENTS_WITHOUT_MODELS)
             self.assertEqual(catalog[f"{API}/map"], json.loads(json.dumps(guide)))
             for marker in guide["markers"]:
                 with self.subTest(monument=marker["id"]):
                     row = store.monument_row(database, marker["id"])
                     card = store.monument_card(database, row)
+                    self.assertEqual(marker["detailQuest"], card["detailQuest"])
                     self.assertEqual(catalog[marker["card"]], card)
                     self.assertEqual(catalog[card["comparison"]], store.comparison(database, row))
                     self.assertEqual(catalog[card["source"]], store.monument_sources(database, row["id"])[0])
@@ -93,8 +101,11 @@ class CatalogDatabaseTest(unittest.TestCase):
         catalog = json.loads(DATABASE.with_name("catalog.json").read_text(encoding="utf-8"))
         with store.open_database(DATABASE) as database:
             for slug, tasks in (
-                (LAZARUS, ["entrance", "round-windows", "drum"]),
-                (PETER_AND_PAUL, ["bell-tower", "east-apse", "south-chapel"]),
+                (LAZARUS, ["entrance", "round-windows", "drum", "octagonal-body"]),
+                (PETER_AND_PAUL, [
+                    "bell-tower", "east-apse", "south-chapel", "quadrangular-body",
+                    "drum", "onion-dome", "west-porch",
+                ]),
             ):
                 with self.subTest(monument=slug):
                     monument = store.monument_row(database, slug)
@@ -213,10 +224,10 @@ class CatalogHttpTest(unittest.TestCase):
     def test_map_complex_and_route_link_both_monuments(self):
         guide_map = self.get_json(f"{API}/map")
         markers = {marker["id"]: marker for marker in guide_map["markers"]}
-        self.assertEqual(set(markers), MONUMENTS)
+        self.assertEqual(set(markers), MONUMENTS | MONUMENTS_WITHOUT_MODELS)
         self.assertEqual(len(guide_map["markers"]), len(markers))
         self.assertEqual(
-            {slug: (marker["latitude"], marker["longitude"]) for slug, marker in markers.items()},
+            {slug: (markers[slug]["latitude"], markers[slug]["longitude"]) for slug in MONUMENTS},
             GEOGRAPHIC_COORDINATES,
         )
         self.assertEqual(markers[PETER_AND_PAUL]["thumbnail"], PETER_AND_PAUL_PHOTO)
@@ -233,7 +244,7 @@ class CatalogHttpTest(unittest.TestCase):
         complex_map = self.get_json(complex_card["map"])
         self.assertEqual(complex_map["complex"], complex_link)
         self.assertEqual(complex_map["id"], guide_map["id"])
-        self.assertEqual(complex_map["markers"], guide_map["markers"])
+        self.assertEqual(complex_map["markers"], [marker for marker in guide_map["markers"] if marker["id"] in MONUMENTS])
 
         route_summary = next(route for route in complex_card["routes"] if route["id"] == "dve-tserkvi")
         route = self.get_json(route_summary["url"])
@@ -245,6 +256,7 @@ class CatalogHttpTest(unittest.TestCase):
         self.assertEqual(route["coordinateSystem"], guide_map["coordinateSystem"])
         self.assertEqual([stop["position"] for stop in route["stops"]], [0, 1, 2])
         self.assertEqual([stop["monument"]["id"] for stop in route["stops"][1:]], [PETER_AND_PAUL, LAZARUS])
+
         self.assertIsNone(route["stops"][0]["monument"])
         for stop in route["stops"]:
             with self.subTest(stop=stop["label"]):
@@ -262,6 +274,24 @@ class CatalogHttpTest(unittest.TestCase):
                 self.assertEqual(card["complex"], complex_link)
                 self.assertEqual(entry, {key: card[key] for key in entry})
                 self.assertEqual(entry, {key: marker[key] for key in entry})
+
+    def test_catalog_cards_without_models_have_map_coordinates_and_no_reconstruction(self):
+        markers = {marker["id"]: marker for marker in self.get_json(f"{API}/map")["markers"]}
+        for slug in MONUMENTS | MONUMENTS_WITHOUT_MODELS:
+            with self.subTest(monument=slug):
+                marker = markers[slug]
+                self.assertIsNotNone(marker["latitude"])
+                self.assertIsNotNone(marker["longitude"])
+                card = self.get_json(marker["card"])
+                has_model = slug in MONUMENTS
+                self.assertEqual(card["hasArModel"], has_model)
+                self.assertEqual(card["hasReconstructionSource"], has_model)
+                if not has_model:
+                    self.assertTrue(card["description"])
+                    self.assertTrue(card["address"])
+                    self.assertEqual(self.get_json(card["ar"])["models"], [])
+                    self.assertEqual(self.get_json(card["comparison"])["views"], [])
+                    self.assert_media(card["thumbnail"], "image/jpeg", bytes.fromhex("ffd8ff"))
 
     def test_cards_comparisons_and_historical_sources(self):
         expected = {

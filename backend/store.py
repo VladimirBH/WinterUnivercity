@@ -126,7 +126,10 @@ def monument_card(database: sqlite3.Connection, row: sqlite3.Row) -> dict:
     ]
     primary = buildings[0] if buildings else {}
     card = summary["card"]
-    quest = detail_quest_view(database, row["id"])
+    has_model = bool(ar_models(database, row["id"]))
+    has_source = database.execute(
+        "SELECT 1 FROM monument_sources WHERE monument_id = ? LIMIT 1", (row["id"],)
+    ).fetchone() is not None
     return {
         **summary,
         "ensemble": row["complex_title"] or "",
@@ -141,7 +144,9 @@ def monument_card(database: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "source": f"{card}/source",
         "sources": f"{card}/sources",
         "ar": f"{card}/ar",
-        "detailQuest": f"{card}/detail-quest" if quest else None,
+        "hasArModel": has_model,
+        "hasReconstructionSource": has_model and has_source,
+        "detailQuest": detail_quest_path(database, row["id"], card),
     }
 
 
@@ -217,6 +222,14 @@ def marker_anchors(models) -> dict:
     return {name: anchor for name, anchor in anchors.items() if name in filenames}
 
 
+def ar_models(database: sqlite3.Connection, monument_id: int) -> list[dict]:
+    return [
+        {"viewId": view["slug"], "label": view["label"], "modelUrl": media_url(view["model"])}
+        for view in monument_views(database, monument_id)
+        if view["model"] and media_file(view["model"])
+    ]
+
+
 def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
     config = database.execute("""
         SELECT a.title, a.instruction, sign.path AS sign, target.path AS target
@@ -225,11 +238,7 @@ def ar_guide(database: sqlite3.Connection, monument: sqlite3.Row) -> dict:
         LEFT JOIN media_assets target ON target.id = a.tracking_target_id
         WHERE a.monument_id = ?
     """, (monument["id"],)).fetchone()
-    models = [
-        {"viewId": view["slug"], "label": view["label"], "modelUrl": media_url(view["model"])}
-        for view in monument_views(database, monument["id"])
-        if view["model"] and media_file(view["model"])
-    ]
+    models = ar_models(database, monument["id"])
     sites = ar_sites()
     placements = sites.get(monument["slug"], {})
     target = config["target"] if config else None
@@ -267,6 +276,10 @@ def detail_quest_view(database: sqlite3.Connection, monument_id: int) -> sqlite3
         WHERE q.monument_id = ?
           AND EXISTS (SELECT 1 FROM detail_tasks t WHERE t.view_id = v.id)
     """, (monument_id,)).fetchone()
+
+
+def detail_quest_path(database: sqlite3.Connection, monument_id: int, card: str) -> str | None:
+    return f"{card}/detail-quest" if detail_quest_view(database, monument_id) else None
 
 
 def detail_quest(database: sqlite3.Connection, monument: sqlite3.Row) -> dict | None:
@@ -404,21 +417,23 @@ def guide_map(database: sqlite3.Connection, complex_: sqlite3.Row | None = None)
         params += (complex_["id"],)
     markers = database.execute(marker_query + " ORDER BY m.sort_order, m.id", params).fetchall()
     route = database.execute(route_query + " ORDER BY r.sort_order, r.id LIMIT 1", params).fetchone()
+    marker_documents = []
+    for marker in markers:
+        summary = monument_summary(marker)
+        marker_documents.append({
+            **summary,
+            "x": marker["x"],
+            "y": marker["y"],
+            "latitude": marker["latitude"],
+            "longitude": marker["longitude"],
+            "detailQuest": detail_quest_path(database, marker["id"], summary["card"]),
+        })
     return {
         "id": map_row["slug"],
         "title": map_row["title"],
         "city": map_row["city"],
         "coordinateSystem": map_row["coordinate_system"],
-        "markers": [
-            {
-                **monument_summary(marker),
-                "x": marker["x"],
-                "y": marker["y"],
-                "latitude": marker["latitude"],
-                "longitude": marker["longitude"],
-            }
-            for marker in markers
-        ],
+        "markers": marker_documents,
         "route": route_detail(database, route) if route else {"label": "", "points": [], "stops": []},
         "complex": catalog_link("complexes", complex_["slug"], complex_["title"]) if complex_ else None,
     }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,33 +36,48 @@ internal fun <T> GuideData(
     path: String,
     onBack: (() -> Unit)? = null,
     load: suspend (String) -> T,
+    preview: (suspend (String) -> T?)? = null,
+    title: String = "",
+    centered: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     var attempt by remember(path) { mutableIntStateOf(0) }
     val result by produceState<GuideResult<T>>(GuideResult.Loading, path, attempt) {
         value = GuideResult.Loading
+        val local = try {
+            preview?.invoke(path)?.let { GuideResult.Ready(it) }
+        } catch (_: IOException) {
+            null
+        } catch (_: JSONException) {
+            null
+        }
+        if (local != null) value = local
         value = try {
             GuideResult.Ready(load(path))
         } catch (_: IOException) {
-            GuideResult.Unavailable
+            local ?: GuideResult.Unavailable
         } catch (_: JSONException) {
-            GuideResult.Unavailable
+            local ?: GuideResult.Unavailable
         }
     }
     when (val current = result) {
         is GuideResult.Ready -> content(current.value)
-        else -> Box(Modifier.fillMaxSize().background(Paper).padding(20.dp)) {
-            if (onBack != null) BackArrow(onBack)
-            if (current == GuideResult.Loading) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
-            } else {
-                Column(
-                    Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("Не удалось загрузить данные", color = Ink)
-                    GuideAction("Повторить", { attempt++ }, ActionStyle.OUTLINE)
+        else -> Column(Modifier.fillMaxSize().background(Paper)) {
+            if (onBack != null) GuidePageHeader(title, onBack, centered)
+            Box(
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (current == GuideResult.Loading) {
+                    AppLoadingIndicator(Modifier.size(80.dp))
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Не удалось загрузить данные", color = Ink)
+                        GuideAction("Повторить", { attempt++ }, ActionStyle.OUTLINE)
+                    }
                 }
             }
         }
@@ -80,8 +94,7 @@ internal fun OfflineComparisonScreen(
     onPhoto: (String, String) -> Unit,
     onModel: (ChurchModel) -> Unit,
 ) {
-    GuidePage {
-        GuideHeader("Сравнение эпох", onBack)
+    GuidePage("Сравнение эпох", onBack) {
         Spacer(Modifier.height(16.dp))
         Text(comparison.title, Modifier.semantics { heading() }, color = Ink, fontSize = 34.sp, lineHeight = 40.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
         Spacer(Modifier.height(4.dp))
@@ -148,8 +161,7 @@ internal fun HistoricalSourceScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val lazarusDrawing = source.image == "/media/drawing.jpg"
-    GuidePage {
-        GuideHeader("Источники", onBack, centered = true)
+    GuidePage("Источники", onBack, centered = true) {
         Spacer(Modifier.height(16.dp))
         Text(attribution, color = Ink, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
         Spacer(Modifier.height(8.dp))

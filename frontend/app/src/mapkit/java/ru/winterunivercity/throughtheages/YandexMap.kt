@@ -35,9 +35,11 @@ import com.yandex.mapkit.ScreenRect
 import com.yandex.mapkit.geometry.BoundingBox
 import com.yandex.mapkit.geometry.Geometry
 import com.yandex.mapkit.geometry.Point
+import com.yandex.mapkit.map.CameraListener
 import com.yandex.mapkit.map.CameraPosition
 import com.yandex.mapkit.map.IconStyle
 import com.yandex.mapkit.map.MapObjectTapListener
+import com.yandex.mapkit.map.PlacemarkMapObject
 import com.yandex.mapkit.map.SizeChangedListener
 import com.yandex.mapkit.map.TextStyle
 import com.yandex.mapkit.mapview.MapView
@@ -54,7 +56,7 @@ internal fun CityMap(points: List<Marker>, modifier: Modifier, location: MapLoca
         points.mapNotNull { marker ->
             val latitude = marker.latitude ?: return@mapNotNull null
             val longitude = marker.longitude ?: return@mapNotNull null
-            YandexMonument(latitude, longitude, marker.mapLabel, marker.card)
+            YandexMonument(latitude, longitude, marker.title, marker.card)
         }
     }
     val mapUrl = remember(monuments) { yandexMapsUrl(monuments) }
@@ -157,6 +159,10 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
     }
 
     private val monumentLayer = mapWindow.map.mapObjects.addCollection()
+    private var monumentPins = emptyList<PlacemarkMapObject>()
+    private var showLabels = false
+    private val labelStyle = TextStyle().setPlacement(TextStyle.Placement.BOTTOM)
+        .setOffsetFromIcon(true).setOffset(3f).setSize(11f).setTextOptional(true)
     private val locationLayer = mapWindow.map.mapObjects.addCollection()
     private val pinIcon = icon(R.drawable.city_map_pin)
     private val locationIcon by lazy { icon(R.drawable.user_location_pin) }
@@ -176,11 +182,22 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
     private val markerTapReference = WeakReference(markerTapListener)
     private val sizeListener = SizeChangedListener { _, width, height -> fitCamera(width, height) }
     private val sizeReference = WeakReference(sizeListener)
+    private val cameraListener = CameraListener { _, position, _, _ ->
+        val next = position.zoom >= MONUMENT_LABEL_ZOOM
+        if (next != showLabels) {
+            showLabels = next
+            monumentPins.zip(monuments).forEach { (pin, monument) ->
+                pin.setText(if (next) monument.title else "", labelStyle)
+            }
+        }
+    }
+    private val cameraReference = WeakReference(cameraListener)
 
     init {
         outlineProvider = ViewOutlineProvider.BOUNDS
         clipToOutline = true
         mapWindow.addSizeChangedListener(sizeReference)
+        mapWindow.map.addCameraListener(cameraReference)
     }
 
     fun bind(ownerLifecycle: Lifecycle) {
@@ -208,13 +225,12 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
         val markerLayer = monumentLayer
         markerLayer.clear()
         val iconStyle = IconStyle().setAnchor(PointF(0.5f, 0.98f))
-        val labelStyle = TextStyle().setPlacement(TextStyle.Placement.BOTTOM)
-            .setOffsetFromIcon(true).setOffset(3f).setSize(12f).setTextOptional(true)
-        for (monument in monuments) {
+        showLabels = mapWindow.map.cameraPosition.zoom >= MONUMENT_LABEL_ZOOM
+        monumentPins = monuments.map { monument ->
             markerLayer.addPlacemark().apply {
                 geometry = monument.point()
                 setIcon(pinIcon, iconStyle)
-                setText(monument.title, labelStyle)
+                if (showLabels) setText(monument.title, labelStyle)
                 userData = monument.card
                 addTapListener(markerTapReference)
             }
@@ -242,6 +258,7 @@ internal class YandexGuideMapView(context: Context, attrs: AttributeSet) : MapVi
         lifecycle?.removeObserver(this)
         lifecycle = null
         mapWindow.removeSizeChangedListener(sizeReference)
+        mapWindow.map.removeCameraListener(cameraReference)
         stopRendering()
         destroy()
     }

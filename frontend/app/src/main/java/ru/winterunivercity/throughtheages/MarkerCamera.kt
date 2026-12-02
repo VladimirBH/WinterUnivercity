@@ -16,6 +16,7 @@ import android.os.Looper
 import android.util.Log
 import android.util.Size
 import android.view.Surface
+import java.util.concurrent.atomic.AtomicReference
 import org.opencv.android.Utils
 import org.opencv.calib3d.Calib3d
 import org.opencv.core.*
@@ -24,15 +25,23 @@ import org.opencv.objdetect.ArucoDetector
 import org.opencv.objdetect.Objdetect
 import kotlin.math.*
 
-internal data class MarkerFrame(val bitmap: Bitmap, val projection: DoubleArray, val transform: FloatArray?)
+internal data class MarkerFrame(
+    val bitmap: Bitmap,
+    val projection: DoubleArray,
+    val transform: FloatArray?,
+    val rotation: Int,
+    val surfaceTap: SurfaceTap? = null,
+    val surfaceTracking: SurfaceTracking? = null,
+)
 
 internal class MarkerCamera(
     private val context: Context,
     private val anchor: MarkerAnchor?,
-    private val visual: Boolean,
+    private val facade: FacadeAnchor?,
     private val displayRotation: Int,
     private val onFrame: (MarkerFrame) -> Unit,
     private val onError: (String) -> Unit,
+    private val surfaceRequest: AtomicReference<SurfaceTap?>? = null,
 ) : AutoCloseable {
     private val manager = context.getSystemService(CameraManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -56,17 +65,18 @@ internal class MarkerCamera(
                 val camera = manager.getCameraCharacteristics(id)
                 val sizes = camera.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
                     ?.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
-                val target = if (visual) Size(1280, 720) else Size(640, 480)
+                val target = if (facade != null) Size(1280, 720) else Size(640, 480)
                 val size = sizes.minBy { abs(it.width - target.width) + abs(it.height - target.height) }
                 val rotation = ((camera.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90) - displayRotation + 360) % 360
-                val tracker = MarkerTracker(context, anchor, camera, size, rotation).also { this.tracker = it }
+                val tracker = MarkerTracker(context, anchor, facade, camera, size, rotation, surfaceRequest != null)
+                    .also { this.tracker = it }
                 reader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2).apply {
                     setOnImageAvailableListener({ source ->
                         source.acquireLatestImage()?.use { image ->
                             if (!closed && image.timestamp - lastFrameTime >= 66_000_000L) {
                                 lastFrameTime = image.timestamp
                                 try {
-                                    val frame = tracker.read(image)
+                                    val frame = tracker.read(image, surfaceRequest?.get())
                                     main.post { if (!closed) onFrame(frame) }
                                 } catch (error: Exception) {
                                     fail(error)
@@ -152,14 +162,16 @@ internal class MarkerCamera(
 private class MarkerTracker(
     context: Context,
     private val anchor: MarkerAnchor?,
+    facadeAnchor: FacadeAnchor?,
     camera: CameraCharacteristics,
     size: Size,
     private val rotation: Int,
+    trackSurface: Boolean,
 ) {
     private val width = size.width
     private val height = size.height
     private val detector = anchor?.let { ArucoDetector(Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50)) }
-    private val facade = if (anchor == null) FacadeTracker(context.assets) else null
+    private val facade = facadeAnchor?.let { FacadeTracker(context.assets, it) }
     private val intrinsics = cameraIntrinsics(camera, width, height)
     private val half = (anchor?.sizeMeters ?: 0.0) / 2
     private val corners3d = MatOfPoint3f(
@@ -167,20 +179,27 @@ private class MarkerTracker(
         Point3(half, -half, 0.0), Point3(-half, -half, 0.0),
     )
     private val distortion = MatOfDouble(0.0, 0.0, 0.0, 0.0)
+    private val surface = if (trackSurface) ManualSurfaceTracker(intrinsics, distortion) else null
     private val projection = markerProjection(intrinsics, width, height, rotation)
     private val bytes = ByteArray(width * height * 3 / 2)
     private val yuv = Mat(height * 3 / 2, width, CvType.CV_8UC1)
     private val color = Mat()
     private val rotated = Mat()
 
-    fun read(image: Image): MarkerFrame {
+    fun read(image: Image, tap: SurfaceTap?): MarkerFrame {
         val lumaSize = width * height
         copyPlane(image.planes[0], width, height, 0)
         copyPlane(image.planes[1], width / 2, height / 2, lumaSize)
         copyPlane(image.planes[2], width / 2, height / 2, lumaSize * 5 / 4)
         yuv.put(0, 0, bytes)
         val gray = yuv.rowRange(0, height)
-        val transform = try { detect(gray) } finally { gray.release() }
+        val surfaceResult: SurfaceResult?
+        val transform = try {
+            surfaceResult = surface?.read(gray, tap, rotation)
+            if (surface != null) surfaceResult?.pose else detect(gray)
+        } finally {
+            gray.release()
+        }
         Imgproc.cvtColor(yuv, color, Imgproc.COLOR_YUV2RGBA_I420)
         val preview = if (rotation == 0) color else {
             val code = when (rotation) {
@@ -193,7 +212,7 @@ private class MarkerTracker(
         }
         val bitmap = Bitmap.createBitmap(preview.cols(), preview.rows(), Bitmap.Config.ARGB_8888)
         Utils.matToBitmap(preview, bitmap)
-        return MarkerFrame(bitmap, projection, transform)
+        return MarkerFrame(bitmap, projection, transform, rotation, tap, surfaceResult?.status)
     }
 
     private fun copyPlane(plane: Image.Plane, columns: Int, rows: Int, offset: Int) {
@@ -214,7 +233,7 @@ private class MarkerTracker(
 
     private fun detect(gray: Mat): FloatArray? {
         facade?.let { return it.detect(gray, intrinsics, distortion) }
-        val marker = checkNotNull(anchor)
+        val marker = anchor ?: return null
         val corners = mutableListOf<Mat>()
         val ids = Mat()
         val imagePoints = MatOfPoint2f()
@@ -239,25 +258,37 @@ private class MarkerTracker(
     }
 
     fun release() {
+        surface?.close()
         facade?.close()
         listOf(intrinsics, corners3d, distortion, yuv, color, rotated).forEach(Mat::release)
     }
 }
 
 private fun cameraIntrinsics(camera: CameraCharacteristics, width: Int, height: Int): Mat {
-    val active = requireNotNull(camera.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE))
-    val calibration = camera.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
-    val pixelArray = requireNotNull(camera.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE))
-    val physical = requireNotNull(camera.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE))
-    val focal = requireNotNull(camera.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)).first()
+    val active = camera.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+        ?: android.graphics.Rect(0, 0, width, height)
+    val pixelArray = camera.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+    val physical = camera.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+    val focal = camera.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
     val scale = max(width.toDouble() / active.width(), height.toDouble() / active.height())
-    val cropX = (active.width() * scale - width) / 2
-    val cropY = (active.height() * scale - height) / 2
-    val fx = (calibration?.get(0)?.toDouble() ?: (focal * pixelArray.width / physical.width).toDouble()) * scale
-    val fy = (calibration?.get(1)?.toDouble() ?: (focal * pixelArray.height / physical.height).toDouble()) * scale
+    val nominal = max(width, height) * 0.85
+    val physicalFx = if (pixelArray != null && physical != null && focal != null)
+        focal * pixelArray.width / physical.width * scale else nominal
+    val physicalFy = if (pixelArray != null && physical != null && focal != null)
+        focal * pixelArray.height / physical.height * scale else nominal
+    val validFocal = width * .25..width * 4.0
+    val calibration = camera.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)?.takeIf {
+        it.size >= 4 && it[0] * scale in validFocal && it[1] * scale in validFocal
+    }
+    val fx = calibration?.let { it[0] * scale } ?: physicalFx.takeIf { it in validFocal } ?: nominal
+    val fy = calibration?.let { it[1] * scale } ?: physicalFy.takeIf { it in validFocal } ?: nominal
     val preCorrection = camera.get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE) ?: active
-    val cx = calibration?.get(2)?.let { (it + preCorrection.left - active.left) * scale - cropX } ?: width / 2.0
-    val cy = calibration?.get(3)?.let { (it + preCorrection.top - active.top) * scale - cropY } ?: height / 2.0
+    val cx = calibration?.get(2)?.let {
+        (it + preCorrection.left - active.left) * scale - (active.width() * scale - width) / 2
+    }?.takeIf { it in width * .2..width * .8 } ?: width / 2.0
+    val cy = calibration?.get(3)?.let {
+        (it + preCorrection.top - active.top) * scale - (active.height() * scale - height) / 2
+    }?.takeIf { it in height * .2..height * .8 } ?: height / 2.0
     return Mat.eye(3, 3, CvType.CV_64F).apply {
         put(0, 0, fx, 0.0, cx, 0.0, fy, cy, 0.0, 0.0, 1.0)
     }

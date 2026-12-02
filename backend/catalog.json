@@ -19,7 +19,8 @@
         "x": 0.48,
         "y": 0.48,
         "latitude": 58.533963,
-        "longitude": 31.278695
+        "longitude": 31.278695,
+        "detailQuest": "/api/v1/monuments/tserkov-lazarya/detail-quest"
       },
       {
         "id": "tserkov-petra-i-pavla-v-kozhevnikah",
@@ -35,7 +36,164 @@
         "x": 0.64,
         "y": 0.59,
         "latitude": 58.533154,
-        "longitude": 31.278862
+        "longitude": 31.278862,
+        "detailQuest": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/detail-quest"
+      },
+      {
+        "id": "flora-i-lavra-na-legoshchey",
+        "title": "Церковь Флора и Лавра на Легощей улице",
+        "card": "/api/v1/monuments/flora-i-lavra-na-legoshchey",
+        "subtitle": "Утрачена",
+        "thumbnail": "/media/flora-i-lavra-na-legoshchey.jpg",
+        "complex": null,
+        "x": 0.18077659574467414,
+        "y": 0.2491230769230959,
+        "latitude": 58.523807,
+        "longitude": 31.266993,
+        "detailQuest": null
+      },
+      {
+        "id": "vseh-svyatyh-v-desyatinnom",
+        "title": "Церковь Всех Святых в Десятинном монастыре",
+        "card": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom",
+        "subtitle": "Утрачена",
+        "thumbnail": "/media/vseh-svyatyh-v-desyatinnom.jpg",
+        "complex": null,
+        "x": 0.14553191489362555,
+        "y": 0.343384615384624,
+        "latitude": 58.51768,
+        "longitude": 31.26368,
+        "detailQuest": null
+      },
+      {
+        "id": "nikolaya-na-rozhdestvenskom-kladbishche",
+        "title": "Церковь Николая Чудотворца на Рождественском кладбище",
+        "card": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche",
+        "subtitle": "Утрачена",
+        "thumbnail": "/media/nikolaya-na-rozhdestvenskom-kladbishche.jpg",
+        "complex": null,
+        "x": 0.6279893617021377,
+        "y": 0.25256923076918486,
+        "latitude": 58.523583,
+        "longitude": 31.309031,
+        "detailQuest": null
+      },
+      {
+        "id": "mihaila-na-prusskoy",
+        "title": "Церковь Архангела Михаила на Прусской улице",
+        "card": "/api/v1/monuments/mihaila-na-prusskoy",
+        "subtitle": "Здание перепрофилировано",
+        "thumbnail": "/media/mihaila-na-prusskoy.jpg",
+        "complex": null,
+        "x": 0.1437978723404279,
+        "y": 0.3178307692307997,
+        "latitude": 58.519341,
+        "longitude": 31.263517,
+        "detailQuest": null
+      },
+      {
+        "id": "tihvinskoy-ikony",
+        "title": "Церковь Тихвинской иконы Божией Матери",
+        "card": "/api/v1/monuments/tihvinskoy-ikony",
+        "subtitle": "Здание перепрофилировано",
+        "thumbnail": "/media/tihvinskoy-ikony.jpg",
+        "complex": null,
+        "x": 0.288521276595756,
+        "y": 0.1909230769231184,
+        "latitude": 58.52759,
+        "longitude": 31.277121,
+        "detailQuest": null
+      },
+      {
+        "id": "iverskoy-ikony",
+        "title": "Церковь Иверской иконы Божией Матери",
+        "card": "/api/v1/monuments/iverskoy-ikony",
+        "subtitle": "Здание перепрофилировано",
+        "thumbnail": "/media/iverskoy-ikony.jpg",
+        "complex": null,
+        "x": 0.35278723404256174,
+        "y": 0.35019999999996376,
+        "latitude": 58.517237,
+        "longitude": 31.283162,
+        "detailQuest": null
+      },
+      {
+        "id": "rozhdestva-bogoroditsy-na-desyatine",
+        "title": "Церковь Рождества Богородицы Десятинного монастыря",
+        "card": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine",
+        "subtitle": "Сохранились руины",
+        "thumbnail": "/media/rozhdestva-bogoroditsy-na-desyatine.jpg",
+        "complex": null,
+        "x": 0.15653191489363244,
+        "y": 0.3415692307692316,
+        "latitude": 58.517798,
+        "longitude": 31.264714,
+        "detailQuest": null
+      },
+      {
+        "id": "blagoveshcheniya-na-gorodishche",
+        "title": "Церковь Благовещения на Городище",
+        "card": "/api/v1/monuments/blagoveshcheniya-na-gorodishche",
+        "subtitle": "Сохранились руины",
+        "thumbnail": "/media/blagoveshcheniya-na-gorodishche.jpg",
+        "complex": null,
+        "x": 0.5134893617021298,
+        "y": 0.7043999999999947,
+        "latitude": 58.494214,
+        "longitude": 31.298268,
+        "detailQuest": null
+      },
+      {
+        "id": "kirillov-monastyr",
+        "title": "Кириллов монастырь",
+        "card": "/api/v1/monuments/kirillov-monastyr",
+        "subtitle": "Утраченный монастырь",
+        "thumbnail": "/media/kirillov-monastyr.jpg",
+        "complex": null,
+        "x": 0.8494574468085042,
+        "y": 0.47027692307695956,
+        "latitude": 58.509432,
+        "longitude": 31.329849,
+        "detailQuest": null
+      },
+      {
+        "id": "mihaila-na-skovorodke",
+        "title": "Церковь Архангела Михаила в Сковородском монастыре",
+        "card": "/api/v1/monuments/mihaila-na-skovorodke",
+        "subtitle": "Сохранились руины",
+        "thumbnail": "/media/mihaila-na-skovorodke.jpg",
+        "complex": null,
+        "x": 0.7743404255319062,
+        "y": 0.8828769230769004,
+        "latitude": 58.482613,
+        "longitude": 31.322788,
+        "detailQuest": null
+      },
+      {
+        "id": "andreya-na-sitke",
+        "title": "Церковь Андрея Блаженного на Ситке",
+        "card": "/api/v1/monuments/andreya-na-sitke",
+        "subtitle": "Разрушена",
+        "thumbnail": "/media/andreya-na-sitke.jpg",
+        "complex": null,
+        "x": 0.8648085106383112,
+        "y": 0.5465999999999509,
+        "latitude": 58.504471,
+        "longitude": 31.331292,
+        "detailQuest": null
+      },
+      {
+        "id": "chasovnya-chudnogo-kresta",
+        "title": "Часовня Чудного Креста у Волховского моста",
+        "card": "/api/v1/monuments/chasovnya-chudnogo-kresta",
+        "subtitle": "Утрачена",
+        "thumbnail": "/media/chasovnya-chudnogo-kresta.jpg",
+        "complex": null,
+        "x": 0.29986170212764973,
+        "y": 0.2981999999999647,
+        "latitude": 58.520617,
+        "longitude": 31.278187,
+        "detailQuest": null
       }
     ],
     "route": {
@@ -135,6 +293,8 @@
     "source": "/api/v1/monuments/tserkov-lazarya/source",
     "sources": "/api/v1/monuments/tserkov-lazarya/sources",
     "ar": "/api/v1/monuments/tserkov-lazarya/ar",
+    "hasArModel": true,
+    "hasReconstructionSource": true,
     "detailQuest": "/api/v1/monuments/tserkov-lazarya/detail-quest"
   },
   "/api/v1/monuments/tserkov-lazarya/comparison": {
@@ -339,7 +499,15 @@
         "prompt": "Найдите высокий объём с узкими окнами, на который опирается глава.",
         "hint": "Поднимите взгляд к куполу. Ищите часть храма прямо под ним.",
         "answer": "Световой барабан",
-        "explanation": "Барабан поддерживает главу. Через его высокие окна в храм поступает свет."
+        "explanation": "Световой барабан — цилиндрическая часть храма под главой. Через окна барабана дневной свет попадает в верхнюю часть храма."
+      },
+      {
+        "id": "octagonal-body",
+        "target": "church_body",
+        "prompt": "Найдите основной объём храма с восемью гранями.",
+        "hint": "Поверните модель и посмотрите на стены под круглыми окнами.",
+        "answer": "Восьмигранный объём",
+        "explanation": "Восьмигранным называют объём, который в плане имеет форму восьмиугольника. У главного объёма этого храма восемь граней."
       }
     ]
   },
@@ -373,6 +541,8 @@
     "source": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/source",
     "sources": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/sources",
     "ar": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/ar",
+    "hasArModel": true,
+    "hasReconstructionSource": true,
     "detailQuest": "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/detail-quest"
   },
   "/api/v1/monuments/tserkov-petra-i-pavla-v-kozhevnikah/comparison": {
@@ -563,7 +733,794 @@
         "hint": "Осмотрите южную стену. Ищите длинную пристройку с собственной кровлей рядом с колокольней.",
         "answer": "Южный придел",
         "explanation": "Приделом называют часть храма с отдельным алтарём. Трёхсвятительский придел показан в реконструкции XIX века."
+      },
+      {
+        "id": "quadrangular-body",
+        "target": "church_body",
+        "prompt": "Найдите основной объём храма, который в плане близок к квадрату.",
+        "hint": "Ищите высокий объём под зелёной кровлей рядом с низким боковым приделом.",
+        "answer": "Четверик",
+        "explanation": "Четверик — объём здания с четырёхугольным, часто квадратным планом. Здесь это основная часть храма."
+      },
+      {
+        "id": "drum",
+        "target": "light_drum",
+        "prompt": "Найдите цилиндр с узкими окнами прямо под зелёной главой.",
+        "hint": "Поднимите взгляд выше скатов крыши.",
+        "answer": "Световой барабан",
+        "explanation": "Световой барабан — цилиндрическая часть храма под главой. Через окна барабана дневной свет попадает в верхнюю часть храма."
+      },
+      {
+        "id": "onion-dome",
+        "target": "church_dome",
+        "prompt": "Найдите большую главу, которая по форме напоминает луковицу.",
+        "hint": "Ищите зелёную главу с крестом над световым барабаном.",
+        "answer": "Луковичная глава",
+        "explanation": "Луковичная глава расширяется в нижней части и сужается кверху, переходя в узкую шейку под крестом."
+      },
+      {
+        "id": "west-porch",
+        "target": "west_porch",
+        "prompt": "Найдите крытую деревянную галерею у западного входа.",
+        "hint": "Поверните модель к колокольне и ищите низкую крытую часть рядом со входом.",
+        "answer": "Деревянная паперть",
+        "explanation": "На этой реконструкции паперть показана как крытая деревянная галерея у входа. Она защищала подход к храму от непогоды."
       }
     ]
+  },
+  "/api/v1/monuments/flora-i-lavra-na-legoshchey": {
+    "id": "flora-i-lavra-na-legoshchey",
+    "title": "Церковь Флора и Лавра на Легощей улице",
+    "card": "/api/v1/monuments/flora-i-lavra-na-legoshchey",
+    "subtitle": "Утрачена",
+    "thumbnail": "/media/flora-i-lavra-na-legoshchey.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Храм впервые упоминается в 1348 году в связи с пожаром. Каменную церковь заложили в 1379 году. После разрушений периода шведской оккупации её восстановили в 1674 году, а в 1830 году возобновили. Во время Великой Отечественной войны здание разобрали оккупанты.",
+    "address": "Сквер Лёни Голикова, у перекрёстка Людогощей и Предтеченской улиц",
+    "hint": null,
+    "builtYear": 1379,
+    "builtYearEnd": null,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Флора и Лавра на Легощей улице",
+        "builtYear": 1379,
+        "builtYearEnd": null,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/flora-i-lavra-na-legoshchey/comparison",
+    "source": "/api/v1/monuments/flora-i-lavra-na-legoshchey/source",
+    "sources": "/api/v1/monuments/flora-i-lavra-na-legoshchey/sources",
+    "ar": "/api/v1/monuments/flora-i-lavra-na-legoshchey/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/flora-i-lavra-na-legoshchey/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/flora-i-lavra-na-legoshchey/source",
+    "ar": "/api/v1/monuments/flora-i-lavra-na-legoshchey/ar"
+  },
+  "/api/v1/monuments/flora-i-lavra-na-legoshchey/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/flora-i-lavra-na-legoshchey/comparison"
+    }
+  },
+  "/api/v1/monuments/flora-i-lavra-na-legoshchey/source": {
+    "id": 9,
+    "title": "Церковь Флора и Лавра на Легощей улице",
+    "image": "/media/flora-i-lavra-na-legoshchey.jpg",
+    "caption": "Иллюстрация на странице 2 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=45061"
+  },
+  "/api/v1/monuments/vseh-svyatyh-v-desyatinnom": {
+    "id": "vseh-svyatyh-v-desyatinnom",
+    "title": "Церковь Всех Святых в Десятинном монастыре",
+    "card": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom",
+    "subtitle": "Утрачена",
+    "thumbnail": "/media/vseh-svyatyh-v-desyatinnom.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Первая кладбищенская церковь была построена в 1869–1871 годах. В конце XIX века её сменила более вместительная каменная церковь, освящённая в 1897 году. По распространённой датировке, её разобрали в 1929 году. В презентации приведена и другая дата — 1939 год.",
+    "address": "Бывшее кладбище между западной стеной Десятинного монастыря и городским валом",
+    "hint": "Местоположение на карте приблизительное.",
+    "builtYear": 1869,
+    "builtYearEnd": 1871,
+    "dismantledYear": 1894,
+    "buildings": [
+      {
+        "title": "Первая кладбищенская церковь",
+        "builtYear": 1869,
+        "builtYearEnd": 1871,
+        "dismantledYear": 1894
+      }
+    ],
+    "comparison": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/comparison",
+    "source": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/source",
+    "sources": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/sources",
+    "ar": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/source",
+    "ar": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/ar"
+  },
+  "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/comparison"
+    }
+  },
+  "/api/v1/monuments/vseh-svyatyh-v-desyatinnom/source": {
+    "id": 10,
+    "title": "Церковь Всех Святых в Десятинном монастыре",
+    "image": "/media/vseh-svyatyh-v-desyatinnom.jpg",
+    "caption": "Иллюстрация на странице 4 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://ar.culture.ru/ru/subject/cerkov-vseh-svyatyh"
+  },
+  "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche": {
+    "id": "nikolaya-na-rozhdestvenskom-kladbishche",
+    "title": "Церковь Николая Чудотворца на Рождественском кладбище",
+    "card": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche",
+    "subtitle": "Утрачена",
+    "thumbnail": "/media/nikolaya-na-rozhdestvenskom-kladbishche.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Кладбищенская церковь существовала не позднее 1768 года. В 1946 году храм взорвали.",
+    "address": "Рождественское кладбище, район Красного поля",
+    "hint": "Местоположение на карте приблизительное.",
+    "builtYear": null,
+    "builtYearEnd": null,
+    "dismantledYear": 1946,
+    "buildings": [
+      {
+        "title": "Церковь Николая Чудотворца на Рождественском кладбище",
+        "builtYear": null,
+        "builtYearEnd": null,
+        "dismantledYear": 1946
+      }
+    ],
+    "comparison": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/comparison",
+    "source": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/source",
+    "sources": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/sources",
+    "ar": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/source",
+    "ar": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/ar"
+  },
+  "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/comparison"
+    }
+  },
+  "/api/v1/monuments/nikolaya-na-rozhdestvenskom-kladbishche/source": {
+    "id": 11,
+    "title": "Церковь Николая Чудотворца на Рождественском кладбище",
+    "image": "/media/nikolaya-na-rozhdestvenskom-kladbishche.jpg",
+    "caption": "Иллюстрация на странице 5 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=45060"
+  },
+  "/api/v1/monuments/mihaila-na-prusskoy": {
+    "id": "mihaila-na-prusskoy",
+    "title": "Церковь Архангела Михаила на Прусской улице",
+    "card": "/api/v1/monuments/mihaila-na-prusskoy",
+    "subtitle": "Здание перепрофилировано",
+    "thumbnail": "/media/mihaila-na-prusskoy.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Деревянный храм известен с XII века. Каменный возвели в 1219–1224 годах, позднее его неоднократно перестраивали. В 1930-е годы он некоторое время служил кафедральным собором. В 1948–1950 годах разобрали купола. После реставрации здание передали областной специальной библиотеке «Веда».",
+    "address": "Прусская улица, 12",
+    "hint": null,
+    "builtYear": 1219,
+    "builtYearEnd": 1224,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Архангела Михаила на Прусской улице",
+        "builtYear": 1219,
+        "builtYearEnd": 1224,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/mihaila-na-prusskoy/comparison",
+    "source": "/api/v1/monuments/mihaila-na-prusskoy/source",
+    "sources": "/api/v1/monuments/mihaila-na-prusskoy/sources",
+    "ar": "/api/v1/monuments/mihaila-na-prusskoy/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/mihaila-na-prusskoy/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/mihaila-na-prusskoy/source",
+    "ar": "/api/v1/monuments/mihaila-na-prusskoy/ar"
+  },
+  "/api/v1/monuments/mihaila-na-prusskoy/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/mihaila-na-prusskoy/comparison"
+    }
+  },
+  "/api/v1/monuments/mihaila-na-prusskoy/source": {
+    "id": 12,
+    "title": "Церковь Архангела Михаила на Прусской улице",
+    "image": "/media/mihaila-na-prusskoy.jpg",
+    "caption": "Иллюстрация на странице 6 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://novtop.ru/index.php/tserkvi/tserkov-mikhaila-arkhangela-na-prusskoj-ulitse"
+  },
+  "/api/v1/monuments/tihvinskoy-ikony": {
+    "id": "tihvinskoy-ikony",
+    "title": "Церковь Тихвинской иконы Божией Матери",
+    "card": "/api/v1/monuments/tihvinskoy-ikony",
+    "subtitle": "Здание перепрофилировано",
+    "thumbnail": "/media/tihvinskoy-ikony.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Гарнизонную церковь возвели в 1819–1824 годах на месте более раннего храма. После закрытия её приспособили под мельницу. Пострадавшее в войну здание восстановили без колокольни, апсид и купола. Четырёхколонные портики на северном и южном фасадах сохранились.",
+    "address": "Козьмодемьянская улица, 8",
+    "hint": null,
+    "builtYear": 1819,
+    "builtYearEnd": 1824,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Тихвинской иконы Божией Матери",
+        "builtYear": 1819,
+        "builtYearEnd": 1824,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/tihvinskoy-ikony/comparison",
+    "source": "/api/v1/monuments/tihvinskoy-ikony/source",
+    "sources": "/api/v1/monuments/tihvinskoy-ikony/sources",
+    "ar": "/api/v1/monuments/tihvinskoy-ikony/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/tihvinskoy-ikony/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/tihvinskoy-ikony/source",
+    "ar": "/api/v1/monuments/tihvinskoy-ikony/ar"
+  },
+  "/api/v1/monuments/tihvinskoy-ikony/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/tihvinskoy-ikony/comparison"
+    }
+  },
+  "/api/v1/monuments/tihvinskoy-ikony/source": {
+    "id": 13,
+    "title": "Церковь Тихвинской иконы Божией Матери",
+    "image": "/media/tihvinskoy-ikony.jpg",
+    "caption": "Иллюстрация на странице 7 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=18606"
+  },
+  "/api/v1/monuments/iverskoy-ikony": {
+    "id": "iverskoy-ikony",
+    "title": "Церковь Иверской иконы Божией Матери",
+    "card": "/api/v1/monuments/iverskoy-ikony",
+    "subtitle": "Здание перепрофилировано",
+    "thumbnail": "/media/iverskoy-ikony.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Однопрестольную каменную церковь построили на месте Всехсвятской часовни и освятили в 1906 году. В советское время храм закрыли. Здание сохранилось без главы и колокольни и пострадало в годы Великой Отечественной войны.",
+    "address": "Никольская улица, 2, бывший Арсениев монастырь",
+    "hint": null,
+    "builtYear": 1900,
+    "builtYearEnd": 1906,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Иверской иконы Божией Матери",
+        "builtYear": 1900,
+        "builtYearEnd": 1906,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/iverskoy-ikony/comparison",
+    "source": "/api/v1/monuments/iverskoy-ikony/source",
+    "sources": "/api/v1/monuments/iverskoy-ikony/sources",
+    "ar": "/api/v1/monuments/iverskoy-ikony/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/iverskoy-ikony/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/iverskoy-ikony/source",
+    "ar": "/api/v1/monuments/iverskoy-ikony/ar"
+  },
+  "/api/v1/monuments/iverskoy-ikony/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/iverskoy-ikony/comparison"
+    }
+  },
+  "/api/v1/monuments/iverskoy-ikony/source": {
+    "id": 14,
+    "title": "Церковь Иверской иконы Божией Матери",
+    "image": "/media/iverskoy-ikony.jpg",
+    "caption": "Иллюстрация на странице 8 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=46601"
+  },
+  "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine": {
+    "id": "rozhdestva-bogoroditsy-na-desyatine",
+    "title": "Церковь Рождества Богородицы Десятинного монастыря",
+    "card": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine",
+    "subtitle": "Сохранились руины",
+    "thumbnail": "/media/rozhdestva-bogoroditsy-na-desyatine.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Первый храм Рождества Богородицы на Десятине построили в 1327 году. В 1397 году на его месте возвели новый собор. Впоследствии церковь перестраивали и расширяли. После повреждений в годы Великой Отечественной войны она частично обрушилась. На территории монастыря сохранились руины.",
+    "address": "Территория Десятинного монастыря, Десятинная улица",
+    "hint": null,
+    "builtYear": 1327,
+    "builtYearEnd": null,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Рождества Богородицы Десятинного монастыря",
+        "builtYear": 1327,
+        "builtYearEnd": null,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/comparison",
+    "source": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/source",
+    "sources": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/sources",
+    "ar": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/source",
+    "ar": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/ar"
+  },
+  "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/comparison"
+    }
+  },
+  "/api/v1/monuments/rozhdestva-bogoroditsy-na-desyatine/source": {
+    "id": 15,
+    "title": "Церковь Рождества Богородицы Десятинного монастыря",
+    "image": "/media/rozhdestva-bogoroditsy-na-desyatine.jpg",
+    "caption": "Иллюстрация на странице 9 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=33048"
+  },
+  "/api/v1/monuments/blagoveshcheniya-na-gorodishche": {
+    "id": "blagoveshcheniya-na-gorodishche",
+    "title": "Церковь Благовещения на Городище",
+    "card": "/api/v1/monuments/blagoveshcheniya-na-gorodishche",
+    "subtitle": "Сохранились руины",
+    "thumbnail": "/media/blagoveshcheniya-na-gorodishche.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Первую каменную церковь на этом месте заложил князь Мстислав Владимирович в начале XII века. Её сменила церковь, заложенная в 1342 и освящённая в 1343 году. В годы Великой Отечественной войны храм превратился в руины. Их консервация велась в 1964–1972 годах.",
+    "address": "Рюриково городище, правый берег Волхова",
+    "hint": null,
+    "builtYear": 1342,
+    "builtYearEnd": 1343,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Церковь Благовещения на Городище",
+        "builtYear": 1342,
+        "builtYearEnd": 1343,
+        "dismantledYear": null
+      },
+      {
+        "title": "Первый каменный храм",
+        "builtYear": 1103,
+        "builtYearEnd": null,
+        "dismantledYear": 1342
+      }
+    ],
+    "comparison": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/comparison",
+    "source": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/source",
+    "sources": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/sources",
+    "ar": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/blagoveshcheniya-na-gorodishche/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/source",
+    "ar": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/ar"
+  },
+  "/api/v1/monuments/blagoveshcheniya-na-gorodishche/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/blagoveshcheniya-na-gorodishche/comparison"
+    }
+  },
+  "/api/v1/monuments/blagoveshcheniya-na-gorodishche/source": {
+    "id": 16,
+    "title": "Церковь Благовещения на Городище",
+    "image": "/media/blagoveshcheniya-na-gorodishche.jpg",
+    "caption": "Иллюстрация на странице 10 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=06604"
+  },
+  "/api/v1/monuments/kirillov-monastyr": {
+    "id": "kirillov-monastyr",
+    "title": "Кириллов монастырь",
+    "card": "/api/v1/monuments/kirillov-monastyr",
+    "subtitle": "Утраченный монастырь",
+    "thumbnail": "/media/kirillov-monastyr.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Мало-Кириллов монастырь основан в 1196 году на острове между Малым Волховцом и Левошней. Покровскую церковь разобрали в 1930-е годы. Собор и остальной ансамбль разрушены в 1941–1944 годах. После войны завалы разбирали на кирпич.",
+    "address": "Урочище Кириллов монастырь, близ Спаса-Нередицы",
+    "hint": null,
+    "builtYear": 1196,
+    "builtYearEnd": null,
+    "dismantledYear": null,
+    "buildings": [
+      {
+        "title": "Кириллов монастырь",
+        "builtYear": 1196,
+        "builtYearEnd": null,
+        "dismantledYear": null
+      }
+    ],
+    "comparison": "/api/v1/monuments/kirillov-monastyr/comparison",
+    "source": "/api/v1/monuments/kirillov-monastyr/source",
+    "sources": "/api/v1/monuments/kirillov-monastyr/sources",
+    "ar": "/api/v1/monuments/kirillov-monastyr/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/kirillov-monastyr/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/kirillov-monastyr/source",
+    "ar": "/api/v1/monuments/kirillov-monastyr/ar"
+  },
+  "/api/v1/monuments/kirillov-monastyr/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/kirillov-monastyr/comparison"
+    }
+  },
+  "/api/v1/monuments/kirillov-monastyr/source": {
+    "id": 17,
+    "title": "Кириллов монастырь",
+    "image": "/media/kirillov-monastyr.jpg",
+    "caption": "Иллюстрация на странице 11 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=48190"
+  },
+  "/api/v1/monuments/mihaila-na-skovorodke": {
+    "id": "mihaila-na-skovorodke",
+    "title": "Церковь Архангела Михаила в Сковородском монастыре",
+    "card": "/api/v1/monuments/mihaila-na-skovorodke",
+    "subtitle": "Сохранились руины",
+    "thumbnail": "/media/mihaila-na-skovorodke.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Каменная церковь на Сковоротке построена в 1355 году. На рубеже XVIII и XIX веков её перестроили в формах классицизма, добавив колокольню и паперть. В 1944 году храм разрушил артиллерийский огонь. Руины относятся к объектам культурного наследия.",
+    "address": "Урочище Сковородка, Новгородский район",
+    "hint": null,
+    "builtYear": 1355,
+    "builtYearEnd": null,
+    "dismantledYear": 1944,
+    "buildings": [
+      {
+        "title": "Церковь Архангела Михаила в Сковородском монастыре",
+        "builtYear": 1355,
+        "builtYearEnd": null,
+        "dismantledYear": 1944
+      }
+    ],
+    "comparison": "/api/v1/monuments/mihaila-na-skovorodke/comparison",
+    "source": "/api/v1/monuments/mihaila-na-skovorodke/source",
+    "sources": "/api/v1/monuments/mihaila-na-skovorodke/sources",
+    "ar": "/api/v1/monuments/mihaila-na-skovorodke/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/mihaila-na-skovorodke/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/mihaila-na-skovorodke/source",
+    "ar": "/api/v1/monuments/mihaila-na-skovorodke/ar"
+  },
+  "/api/v1/monuments/mihaila-na-skovorodke/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/mihaila-na-skovorodke/comparison"
+    }
+  },
+  "/api/v1/monuments/mihaila-na-skovorodke/source": {
+    "id": 18,
+    "title": "Церковь Архангела Михаила в Сковородском монастыре",
+    "image": "/media/mihaila-na-skovorodke.jpg",
+    "caption": "Иллюстрация на странице 12 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://sobory.ru/article/?object=01582"
+  },
+  "/api/v1/monuments/andreya-na-sitke": {
+    "id": "andreya-na-sitke",
+    "title": "Церковь Андрея Блаженного на Ситке",
+    "card": "/api/v1/monuments/andreya-na-sitke",
+    "subtitle": "Разрушена",
+    "thumbnail": "/media/andreya-na-sitke.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Каменный храм Андрея Юродивого построен в 1371 году. В 1941 году церковь разрушил артиллерийский огонь. При археологических раскопках были обнаружены сохранившиеся части её стен.",
+    "address": "Урочище Ситецкий монастырь, к юго-востоку от Великого Новгорода",
+    "hint": "Местоположение на карте приблизительное.",
+    "builtYear": 1371,
+    "builtYearEnd": null,
+    "dismantledYear": 1941,
+    "buildings": [
+      {
+        "title": "Церковь Андрея Блаженного на Ситке",
+        "builtYear": 1371,
+        "builtYearEnd": null,
+        "dismantledYear": 1941
+      }
+    ],
+    "comparison": "/api/v1/monuments/andreya-na-sitke/comparison",
+    "source": "/api/v1/monuments/andreya-na-sitke/source",
+    "sources": "/api/v1/monuments/andreya-na-sitke/sources",
+    "ar": "/api/v1/monuments/andreya-na-sitke/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/andreya-na-sitke/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/andreya-na-sitke/source",
+    "ar": "/api/v1/monuments/andreya-na-sitke/ar"
+  },
+  "/api/v1/monuments/andreya-na-sitke/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/andreya-na-sitke/comparison"
+    }
+  },
+  "/api/v1/monuments/andreya-na-sitke/source": {
+    "id": 19,
+    "title": "Церковь Андрея Блаженного на Ситке",
+    "image": "/media/andreya-na-sitke.jpg",
+    "caption": "Иллюстрация на странице 13 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://archaeolog.ru/press/articles/n485"
+  },
+  "/api/v1/monuments/chasovnya-chudnogo-kresta": {
+    "id": "chasovnya-chudnogo-kresta",
+    "title": "Часовня Чудного Креста у Волховского моста",
+    "card": "/api/v1/monuments/chasovnya-chudnogo-kresta",
+    "subtitle": "Утрачена",
+    "thumbnail": "/media/chasovnya-chudnogo-kresta.jpg",
+    "complex": null,
+    "ensemble": "",
+    "description": "Каменную часовню построили в 1830-е годы на месте более ранней. Здесь хранился Чудный крест. В конце 1920-х часовню закрыли и передали Обществу спасения на водах. Она пострадала в войну и была разобрана в конце 1940-х. Сейчас на этом месте смотровая площадка.",
+    "address": "Софийская набережная, у входа на пешеходный мост со стороны кремля",
+    "hint": null,
+    "builtYear": null,
+    "builtYearEnd": null,
+    "dismantledYear": null,
+    "buildings": [],
+    "comparison": "/api/v1/monuments/chasovnya-chudnogo-kresta/comparison",
+    "source": "/api/v1/monuments/chasovnya-chudnogo-kresta/source",
+    "sources": "/api/v1/monuments/chasovnya-chudnogo-kresta/sources",
+    "ar": "/api/v1/monuments/chasovnya-chudnogo-kresta/ar",
+    "hasArModel": false,
+    "hasReconstructionSource": false,
+    "detailQuest": null
+  },
+  "/api/v1/monuments/chasovnya-chudnogo-kresta/comparison": {
+    "title": "Сравните облик",
+    "views": [],
+    "source": "/api/v1/monuments/chasovnya-chudnogo-kresta/source",
+    "ar": "/api/v1/monuments/chasovnya-chudnogo-kresta/ar"
+  },
+  "/api/v1/monuments/chasovnya-chudnogo-kresta/ar": {
+    "title": "Сравнение эпох",
+    "instruction": "Для этого памятника доступен просмотр без камеры.",
+    "signPreview": null,
+    "trackingTargetUrl": null,
+    "modelUrl": null,
+    "placements": {},
+    "markerAnchors": {},
+    "arAvailable": false,
+    "models": [],
+    "fallback": {
+      "label": "Сравнить эпохи",
+      "url": "/api/v1/monuments/chasovnya-chudnogo-kresta/comparison"
+    }
+  },
+  "/api/v1/monuments/chasovnya-chudnogo-kresta/source": {
+    "id": 20,
+    "title": "Часовня Чудного Креста у Волховского моста",
+    "image": "/media/chasovnya-chudnogo-kresta.jpg",
+    "caption": "Иллюстрация на странице 14 презентации «Церкви, существовавшие в XX веке».",
+    "credit": "",
+    "collection": "Материалы презентации",
+    "explanation": "Исторические сведения и изображение памятника.",
+    "documentUrl": null,
+    "documentPage": null,
+    "referenceUrl": "https://expo.novarchiv.org/expo/2022/03/page05"
   }
 }

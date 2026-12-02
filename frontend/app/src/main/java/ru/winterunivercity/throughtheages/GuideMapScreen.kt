@@ -38,13 +38,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MapScreen(
     map: GuideMap, api: GuideApi, location: Location?, onLocation: (Location) -> Unit,
-    onOpen: (String) -> Unit, onAr: (Monument) -> Unit, onQuest: (Monument) -> Unit,
+    onOpen: (String) -> Unit, onAr: (Monument) -> Unit, onQuest: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
     val markers = map.markers
@@ -58,13 +59,15 @@ internal fun MapScreen(
     var plans by remember(selectedPath, origin) { mutableStateOf<Map<TravelMode, MonumentRoute?>>(emptyMap()) }
     var routeAttempt by remember { mutableIntStateOf(0) }
     val route = plans[mode]
-    val detail by produceState<Monument?>(null, selectedPath) {
-        value = null
-        selected?.let {
-            try { value = api.monument(it.card) }
-            catch (error: kotlinx.coroutines.CancellationException) { throw error }
-            catch (_: Exception) { }
+    val detail = key(selectedPath) {
+        val loaded by produceState<Monument?>(null) {
+            selected?.let {
+                try { value = api.monument(it.card) }
+                catch (error: kotlinx.coroutines.CancellationException) { throw error }
+                catch (_: Exception) { }
+            }
         }
+        loaded
     }
     LaunchedEffect(selectedPath, origin, routeAttempt) {
         plans = emptyMap()
@@ -84,8 +87,7 @@ internal fun MapScreen(
     val expanded = sheet.targetValue == SheetValue.Expanded
     LaunchedEffect(selectedPath) {
         if (selectedPath != null) {
-            // Wait for the selected card to provide the expanded anchor.
-            kotlinx.coroutines.delay(120)
+            snapshotFlow { sheet.hasExpandedState }.first { it }
             sheet.expand()
         }
     }
@@ -168,9 +170,7 @@ internal fun MapScreen(
                                 PlaceRow(selected, onOpen = { onOpen(selected.card) })
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    detail?.takeIf { it.detailQuest != null }?.let { monument ->
-                                        GuideAction("Найди деталь", { onQuest(monument) }, ActionStyle.ACCENT, arrow = true)
-                                    }
+                                    val questPath = selected.detailQuest ?: detail?.detailQuest
                                     detail?.description?.let { Text(it, color = Muted, fontSize = 14.sp, lineHeight = 19.sp) }
                                     val meters = location?.distanceTo(selected)
                                     val distance = when {
@@ -189,7 +189,10 @@ internal fun MapScreen(
                                         GuideAction("Построить маршрут", {
                                             routeRequested = true
                                             locationRequest++
-                                        }, if (detail?.detailQuest != null) ActionStyle.OUTLINE else ActionStyle.ACCENT, icon = Glyph.COMPASS)
+                                        }, if (questPath != null) ActionStyle.OUTLINE else ActionStyle.ACCENT, icon = Glyph.COMPASS)
+                                    }
+                                    questPath?.let {
+                                        GuideAction("Найди деталь", { onQuest(it, selected.title) }, ActionStyle.ACCENT, arrow = true)
                                     }
                                     if (origin != null) {
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,9 +214,13 @@ internal fun MapScreen(
                                             Text("Маршрут недоступен. Проверь интернет и попробуй снова.", color = Muted)
                                         }
                                     }
-                                    Button(onClick = { detail?.let(onAr) }, enabled = detail != null,
+                                    Button(onClick = { detail?.let(onAr) }, enabled = detail?.hasArModel == true,
                                         modifier = Modifier.fillMaxWidth()) { Text("Посмотреть в AR") }
-                                    Text("Чтобы увидеть реконструкцию на месте, подойдите к объекту.", color = Muted, fontSize = 13.sp)
+                                    detail?.let {
+                                        val message = if (it.hasArModel) "Чтобы увидеть реконструкцию на месте, подойдите к объекту."
+                                            else "AR-модель пока недоступна."
+                                        Text(message, color = Muted, fontSize = 13.sp)
+                                    }
                                 }
                                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
                                     selectedPath = null

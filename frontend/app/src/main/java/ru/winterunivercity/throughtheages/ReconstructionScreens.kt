@@ -34,11 +34,11 @@ internal fun ReconstructionErasScreen(
     onBack: () -> Unit,
     onSelect: (ChurchModel) -> Unit,
     onCamera: (ChurchModel) -> Unit,
+    onManual: (ChurchModel) -> Unit,
     onModel: (ChurchModel) -> Unit,
     onComparison: () -> Unit,
 ) {
-    GuidePage {
-        GuideHeader("Выбор эпохи", onBack)
+    GuidePage("Выбор эпохи", onBack) {
         Spacer(Modifier.height(20.dp))
         Text(title, color = Ink, fontSize = 30.sp, lineHeight = 36.sp, fontFamily = GuideHeadingFont, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
@@ -61,10 +61,12 @@ internal fun ReconstructionErasScreen(
                 }
             }
             Spacer(Modifier.height(18.dp))
-            if (selected.site != null || selected.marker != null) {
+            if (selected.site != null || selected.marker != null || selected.visualAnchor != null) {
                 GuideAction("Смотреть в AR", { onCamera(selected) }, ActionStyle.ACCENT, Glyph.CAMERA, arrow = true)
                 Spacer(Modifier.height(10.dp))
             }
+            GuideAction("Разместить вручную", { onManual(selected) }, ActionStyle.OUTLINE, Glyph.CAMERA)
+            Spacer(Modifier.height(10.dp))
             GuideAction("Смотреть без камеры", { onModel(selected) }, ActionStyle.OUTLINE, arrow = true)
         }
         Spacer(Modifier.height(10.dp))
@@ -112,7 +114,8 @@ internal fun ReconstructionScene(model: ChurchModel, interaction: DetailInteract
     val instance = loaded?.getOrNull()
     if (instance == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(if (loaded == null) "Загружаем 3D-модель…" else "Не удалось открыть 3D-модель", color = Muted)
+            if (loaded == null) AppLoadingIndicator(Modifier.size(80.dp), "Загружаем 3D-модель")
+            else Text("Не удалось открыть 3D-модель", color = Muted)
         }
         return
     }

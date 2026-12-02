@@ -5,7 +5,9 @@ import org.json.JSONObject
 internal data class ArSite(
     val latitude: Double, val longitude: Double, val height: Double,
     val heading: Double, val condition: String,
-) : java.io.Serializable
+) : java.io.Serializable {
+    val overlaysExistingBuilding get() = condition == "builtOver" || condition == "surviving"
+}
 
 internal fun parseArSite(json: JSONObject): ArSite? {
     val condition = json.optString("condition")

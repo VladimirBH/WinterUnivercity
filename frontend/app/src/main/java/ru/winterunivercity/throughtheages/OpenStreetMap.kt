@@ -6,6 +6,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.view.ViewOutlineProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,12 +37,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker as MapPin
 import kotlin.math.ceil
+
+internal const val MONUMENT_LABEL_ZOOM = 18.0
 
 @Composable
 internal fun OpenStreetMap(
@@ -94,40 +102,56 @@ internal fun OpenStreetMap(
             setOnMarkerClickListener { _, _ -> true }
         }
     }
-    LaunchedEffect(map, points) {
+    DisposableEffect(map, points) {
         val locations = points.mapNotNull { marker ->
             val latitude = marker.latitude ?: return@mapNotNull null
             val longitude = marker.longitude ?: return@mapNotNull null
             marker to GeoPoint(latitude, longitude)
         }
-        map.overlays.removeAll { it is MapPin && it !== userPin }
-        for ((marker, point) in locations) {
-            map.overlays.add(MapPin(map).apply {
+        val pins = locations.map { (marker, point) ->
+            MonumentPin(map, context, marker.title).apply {
                 position = point
                 title = marker.title
-                val pin = requireNotNull(ContextCompat.getDrawable(context, R.drawable.city_map_pin))
-                val labeledPin = labeledPin(context, pin, marker.mapLabel)
-                icon = labeledPin
-                setAnchor(MapPin.ANCHOR_CENTER, pin.intrinsicHeight.toFloat() / labeledPin.intrinsicHeight)
                 setOnMarkerClickListener { _, _ ->
                     openMonument(marker.card)
                     true
                 }
-            })
+            }
         }
+        map.overlays.addAll(pins)
+        var showLabels = map.zoomLevelDouble >= MONUMENT_LABEL_ZOOM
+        pins.forEach { it.showLabel(showLabels) }
+        val zoomListener = object : MapListener {
+            override fun onScroll(event: ScrollEvent): Boolean = false
+
+            override fun onZoom(event: ZoomEvent): Boolean {
+                val next = event.zoomLevel >= MONUMENT_LABEL_ZOOM
+                if (next != showLabels) {
+                    showLabels = next
+                    pins.forEach { it.showLabel(next) }
+                    map.invalidate()
+                }
+                return false
+            }
+        }
+        map.addMapListener(zoomListener)
         if (locations.isNotEmpty() && location == null) {
             val coordinates = locations.map { it.second }
             if (coordinates.distinct().size == 1) {
                 map.controller.setCenter(coordinates.first())
             } else {
                 map.doOnLayout {
-                    val labelPadding = (52 * context.resources.displayMetrics.density).toInt()
-                    val padding = minOf(labelPadding, minOf(map.width, map.height) / 4)
-                    map.zoomToBoundingBox(BoundingBox.fromGeoPoints(coordinates), false, padding, 18.0, null)
+                    val pinPadding = (34 * context.resources.displayMetrics.density).toInt()
+                    val padding = minOf(pinPadding, minOf(map.width, map.height) / 4)
+                    map.zoomToBoundingBox(BoundingBox.fromGeoPoints(coordinates), false, padding, 17.0, null)
                 }
             }
         }
         map.invalidate()
+        onDispose {
+            map.removeMapListener(zoomListener)
+            map.overlays.removeAll(pins.toSet())
+        }
     }
 
     LaunchedEffect(map, location) {
@@ -177,19 +201,33 @@ internal fun OpenStreetMap(
     }
 }
 
+private class MonumentPin(map: MapView, context: Context, label: String) : MapPin(map) {
+    private val pin = requireNotNull(ContextCompat.getDrawable(context, R.drawable.city_map_pin))
+    private val withLabel by lazy { labeledPin(context, pin, label) }
+
+    fun showLabel(visible: Boolean) {
+        val current = if (visible) withLabel else pin
+        icon = current
+        setAnchor(ANCHOR_CENTER, pin.intrinsicHeight * (42f / 44f) / current.intrinsicHeight)
+    }
+}
+
 private fun labeledPin(context: Context, pin: android.graphics.drawable.Drawable, label: String): BitmapDrawable {
     val metrics = context.resources.displayMetrics
     val padding = 5f * metrics.density
     val gap = 2f * metrics.density
-    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF20242A.toInt()
-        textSize = 12f * metrics.scaledDensity
+        textSize = 11f * metrics.scaledDensity
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    val labelWidth = text.measureText(label) + padding * 2
+    val textWidth = ceil(minOf(text.measureText(label), 148 * metrics.density)).toInt().coerceAtLeast(1)
+    val layout = StaticLayout.Builder.obtain(label, 0, label.length, text, textWidth)
+        .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).build()
+    val labelWidth = textWidth + padding * 2
     val width = maxOf(pin.intrinsicWidth, ceil(labelWidth).toInt())
     val labelTop = pin.intrinsicHeight + gap
-    val bottom = labelTop + text.descent() - text.ascent() + gap * 2
+    val bottom = labelTop + layout.height + gap * 2
     val bitmap = Bitmap.createBitmap(width, ceil(bottom).toInt(), Bitmap.Config.ARGB_8888).apply {
         density = metrics.densityDpi
     }
@@ -202,6 +240,7 @@ private fun labeledPin(context: Context, pin: android.graphics.drawable.Drawable
         labelLeft, labelTop, labelLeft + labelWidth, bottom, padding, padding,
         Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE },
     )
-    canvas.drawText(label, labelLeft + padding, labelTop + gap - text.ascent(), text)
+    canvas.translate(labelLeft + padding, labelTop + gap)
+    layout.draw(canvas)
     return BitmapDrawable(context.resources, bitmap)
 }
