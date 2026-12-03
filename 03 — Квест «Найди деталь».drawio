@@ -1,0 +1,245 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="skvoz-sequence-3" name="Квест «Найди деталь»">
+    <mxGraphModel dx="1140" dy="943" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="1" pageScale="1" pageWidth="1140" pageHeight="943" background="#FFFFFF" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frame-1" value="" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;fillColor=none;strokeColor=#8097AB;strokeWidth=1.15;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="18" width="1100" height="907" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1.15;strokeColor=#8097AB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="20" y="43" as="sourcePoint" />
+            <mxPoint x="384" y="18" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="372" y="43" />
+              <mxPoint x="384" y="31" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-3" value="sd  Квест «Найди деталь»" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="19" width="344" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-4" value="" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;fillColor=none;strokeColor=#8097AB;strokeWidth=1.15;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="51" y="279" width="1035" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1.15;strokeColor=#8097AB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="51" y="304" as="sourcePoint" />
+            <mxPoint x="115" y="279" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="103" y="304" />
+              <mxPoint x="115" y="292" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-6" value="loop" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="61" y="280" width="44" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="label-7" value="[Есть невыполненное задание]" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="125" y="280" width="951" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-8" value="" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;fillColor=none;strokeColor=#8097AB;strokeWidth=1.15;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="68" y="499" width="998" height="316" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-9" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1.15;strokeColor=#8097AB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="68" y="524" as="sourcePoint" />
+            <mxPoint x="125" y="499" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="113" y="524" />
+              <mxPoint x="125" y="512" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-10" value="alt" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="78" y="500" width="37" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="label-11" value="[Деталь найдена]" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="135" y="500" width="921" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-12" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1.15;strokeColor=#8097AB;dashed=1;dashPattern=5 4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="68" y="740" as="sourcePoint" />
+            <mxPoint x="1066" y="740" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-13" value="[Выбрана другая деталь]" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="743" width="974" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-14" value="" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;fillColor=none;strokeColor=#8097AB;strokeWidth=1.15;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="605" width="460" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-15" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeWidth=1.15;strokeColor=#8097AB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="630" as="sourcePoint" />
+            <mxPoint x="141" y="605" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="129" y="630" />
+              <mxPoint x="141" y="618" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-16" value="opt" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="94" y="606" width="37" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="label-17" value="[Посетитель открывает источник]" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="151" y="606" width="383" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="visitor" value="" style="html=1;fontFamily=Arial;fontColor=#193451;group;container=1;recursiveResize=0;foldable=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="61" y="55" width="180" height="854" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-18" value="" style="html=1;fontFamily=Arial;fontColor=#193451;shape=umlActor;verticalLabelPosition=bottom;strokeColor=#193451;fillColor=#FFFFFF;strokeWidth=1.6;" vertex="1" parent="visitor">
+          <mxGeometry x="77" y="0" width="26" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="label-19" value="Посетитель" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=center;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=16;fontStyle=1;" vertex="1" parent="visitor">
+          <mxGeometry x="0" y="37" width="180" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-20" style="noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#587389;strokeWidth=1.15;dashed=1;dashPattern=5 5;selectable=0;" edge="1" parent="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="59" as="sourcePoint" />
+            <mxPoint x="90" y="854" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="quest" value="" style="html=1;fontFamily=Arial;fontColor=#193451;group;container=1;recursiveResize=0;foldable=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="339" y="55" width="180" height="854" as="geometry" />
+        </mxCell>
+        <mxCell id="head-21" value=": Экран квеста" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontStyle=1;fontSize=16;fillColor=#EBF4FB;strokeColor=#93AEC6;strokeWidth=1.25;" vertex="1" parent="quest">
+          <mxGeometry x="0" y="7" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-22" style="noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#587389;strokeWidth=1.15;dashed=1;dashPattern=5 5;selectable=0;" edge="1" parent="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="57" as="sourcePoint" />
+            <mxPoint x="90" y="854" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="scene" value="" style="html=1;fontFamily=Arial;fontColor=#193451;group;container=1;recursiveResize=0;foldable=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="619" y="55" width="180" height="854" as="geometry" />
+        </mxCell>
+        <mxCell id="head-23" value=": 3D-сцена или AR" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontStyle=1;fontSize=16;fillColor=#EEF7F3;strokeColor=#9CBEB1;strokeWidth=1.25;" vertex="1" parent="scene">
+          <mxGeometry x="0" y="7" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-24" style="noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#587389;strokeWidth=1.15;dashed=1;dashPattern=5 5;selectable=0;" edge="1" parent="scene">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="57" as="sourcePoint" />
+            <mxPoint x="90" y="854" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="prefs" value="" style="html=1;fontFamily=Arial;fontColor=#193451;group;container=1;recursiveResize=0;foldable=0;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="907" y="55" width="180" height="854" as="geometry" />
+        </mxCell>
+        <mxCell id="head-25" value=": SharedPreferences" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontStyle=1;fontSize=16;fillColor=#F2F6F9;strokeColor=#A9BDCC;strokeWidth=1.25;" vertex="1" parent="prefs">
+          <mxGeometry x="0" y="7" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-26" style="noEdgeStyle=1;rounded=0;endArrow=none;startArrow=none;strokeColor=#587389;strokeWidth=1.15;dashed=1;dashPattern=5 5;selectable=0;" edge="1" parent="prefs">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="57" as="sourcePoint" />
+            <mxPoint x="90" y="854" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="activation-27" value="" style="html=1;fontFamily=Arial;fontColor=#193451;rounded=0;fillColor=#DFECF6;strokeColor=#587389;strokeWidth=1.15;" vertex="1" parent="1">
+          <mxGeometry x="992" y="225" width="10" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-28" value="Открывает «Найди деталь»" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.11124121779859485;entryX=0.5;entryY=0.11124121779859485;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="visitor" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-29" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=block;endFill=1;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.14168618266978922;entryX=0.5;entryY=0.16510538641686182;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="473" y="176" />
+              <mxPoint x="473" y="196" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-30" value="Загрузить данные квеста" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="483" y="174" width="330" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-31" value="Прочитать найденные детали" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=block;endFill=1;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.1990632318501171;entryX=0.4722222222222222;entryY=0.1990632318501171;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="prefs">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-32" value="Сохранённые идентификаторы" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#587389;strokeWidth=1.5;dashed=1;dashPattern=6 4;exitX=0.4722222222222222;exitY=0.24004683840749413;entryX=0.5;entryY=0.24004683840749413;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="prefs" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-33" value="Показывает текущее задание" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.32435597189695553;entryX=0.5;entryY=0.32435597189695553;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-34" value="Нажимает на часть модели" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.36416861826697894;entryX=0.5;entryY=0.36416861826697894;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="visitor" target="scene">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-35" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=block;endFill=1;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.3875878220140515;entryX=0.5;entryY=0.41100702576112413;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scene" target="scene">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="753" y="386" />
+              <mxPoint x="753" y="406" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-36" value="Определить узел GLB" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="763" y="384" width="330" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-37" value="Имя выбранного узла" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.4426229508196721;entryX=0.5;entryY=0.4426229508196721;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scene" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-38" value="" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=block;endFill=1;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.4718969555035129;entryX=0.5;entryY=0.4953161592505855;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="473" y="458" />
+              <mxPoint x="473" y="478" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-39" value="Сравнить узел с целью задания" style="html=1;fontFamily=Arial;fontColor=#193451;text;fillColor=none;strokeColor=none;spacing=0;align=left;verticalAlign=middle;labelBackgroundColor=#FFFFFF;fontSize=15;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="483" y="456" width="330" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-40" value="Сохранить обновлённый прогресс" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.5843091334894613;entryX=0.5;entryY=0.5843091334894613;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="prefs">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-41" value="Показывает ответ и пояснение" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.6276346604215457;entryX=0.5;entryY=0.6276346604215457;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-42" value="Нажимает «Посмотреть источник»" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.7014051522248244;entryX=0.5;entryY=0.7014051522248244;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="visitor" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-43" value="Показывает исторический источник" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.734192037470726;entryX=0.5;entryY=0.734192037470726;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-44" value="Переходит дальше или завершает" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.7833723653395784;entryX=0.5;entryY=0.7833723653395784;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="visitor" target="quest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-45" value="Показывает ошибку и подсказку" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.8641686182669789;entryX=0.5;entryY=0.8641686182669789;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-46" value="Сообщает, что все детали найдены" style="html=1;fontFamily=Arial;fontColor=#193451;noEdgeStyle=1;rounded=0;endArrow=open;endFill=0;endSize=8;strokeColor=#28465F;strokeWidth=1.5;exitX=0.5;exitY=0.9625292740046838;entryX=0.5;entryY=0.9625292740046838;exitPerimeter=0;entryPerimeter=0;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quest" target="visitor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

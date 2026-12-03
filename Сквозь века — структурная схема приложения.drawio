@@ -1,0 +1,112 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="skvoz-veka-architecture" name="5.2 · Архитектура приложения">
+    <mxGraphModel dx="1280" dy="690" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="690" background="#FFFFFF" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Сквозь века · Структурная схема приложения" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=34;fontColor=#193451;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="28" y="19" width="1224" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Мобильный AR-путеводитель по памятникам Великого Новгорода" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=18;fontColor=#365268;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="29" y="65" width="1220" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="android" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=4;fillColor=#F8FAFD;strokeColor=#D2DDE8;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="28" y="104" width="810" height="475" as="geometry" />
+        </mxCell>
+        <mxCell id="server" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=4;fillColor=#FCFAF7;strokeColor=#E5D8CD;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="930" y="104" width="322" height="475" as="geometry" />
+        </mxCell>
+        <mxCell id="android-head" value="Android-клиент · Kotlin / Jetpack Compose" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=22;fontColor=#193451;fontStyle=1;" vertex="1" parent="android">
+          <mxGeometry x="22" y="10" width="768" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="server-head" value="Сервер каталога" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=22;fontColor=#193451;fontStyle=1;" vertex="1" parent="server">
+          <mxGeometry x="22" y="10" width="278" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="map" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Карта&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Метки памятников&lt;br&gt;Маршрут к объекту&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="22" y="46" width="190" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="monument" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Карточка памятника&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Сравнение эпох&lt;br&gt;Исторические источники&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="240" y="46" width="220" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="recon" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Реконструкция&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Выбор эпохи и модели GLB&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="488" y="46" width="300" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="cartography" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Картосервисы&lt;/div&gt;&lt;div style=&quot;font-size:15px;line-height:1.24;color:#365268&quot;&gt;OpenStreetMap · тайлы&lt;br&gt;Valhalla · расчёт пути&lt;br&gt;Нужен интернет&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="22" y="158" width="190" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="quest" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;«Найди деталь»&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Поиск в 3D и AR&lt;br&gt;Проверка по узлу GLB&lt;br&gt;Прогресс на устройстве&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="240" y="158" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="render" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#22645D;margin-bottom:5px&quot;&gt;Просмотр · SceneView&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.24;color:#365268&quot;&gt;3D без камеры · ручное размещение&lt;br&gt;AR 1:1 · координаты (ARCore)&lt;br&gt;AR 1:1 · метка / фасад (OpenCV)&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#EFF8F4;strokeColor=#96BDB5;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="488" y="158" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="loader" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Общий загрузчик данных · GuideApi / GuideFiles&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;JSON: API → кэш → APK &amp;nbsp;&amp;nbsp;•&amp;nbsp;&amp;nbsp; GLB: APK → кэш → сервер&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#EDF4FC;strokeColor=#A7BBCD;strokeWidth=1.35;fontSize=17;" vertex="1" parent="android">
+          <mxGeometry x="22" y="296" width="766" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="cache" value="&lt;div style=&quot;font-size:18px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Локальный кэш&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.24;color:#365268&quot;&gt;Просмотренные данные и скачанные медиа&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=16;" vertex="1" parent="android">
+          <mxGeometry x="22" y="389" width="353" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="apk" value="&lt;div style=&quot;font-size:18px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Ресурсы в APK&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.24;color:#365268&quot;&gt;catalog.json · изображения · модели GLB&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#B6C7D5;strokeWidth=1.35;fontSize=16;" vertex="1" parent="android">
+          <mxGeometry x="413" y="389" width="375" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="sqlite" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;SQLite&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Памятники, виды, источники&lt;br&gt;Метки, маршруты и задания&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#D7C1AF;strokeWidth=1.35;fontSize=17;" vertex="1" parent="server">
+          <mxGeometry x="22" y="46" width="278" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="media" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Файлы проекта&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;Изображения, PDF и GLB&lt;br&gt;JSON с настройками AR&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#D7C1AF;strokeWidth=1.35;fontSize=17;" vertex="1" parent="server">
+          <mxGeometry x="22" y="158" width="278" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="updates" value="&lt;div style=&quot;font-size:18px;font-weight:bold;color:#193451;margin-bottom:5px&quot;&gt;Обновление контента&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.24;color:#365268&quot;&gt;Через сервер без пересборки APK&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FFFFFF;strokeColor=#D7C1AF;strokeWidth=1.35;fontSize=16;" vertex="1" parent="server">
+          <mxGeometry x="22" y="389" width="278" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;div style=&quot;font-size:19px;font-weight:bold;color:#92452F;margin-bottom:5px&quot;&gt;FastAPI · только чтение&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.24;color:#365268&quot;&gt;/api/v1/* и /media/*&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=11;align=left;verticalAlign=middle;spacing=0;spacingLeft=12;spacingRight=10;fillColor=#FAEEE6;strokeColor=#CCA994;strokeWidth=1.35;fontSize=17;" vertex="1" parent="server">
+          <mxGeometry x="22" y="296" width="278" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="map-card" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#6A8193;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="map" target="monument">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="card-recon" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#6A8193;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="monument" target="recon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="map-cartography" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#6A8193;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="map" target="cartography">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="card-quest" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#6A8193;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="monument" target="quest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="recon-render" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#22645D;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="recon" target="render">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="client-api" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#92452F;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=block;startFill=1;" edge="1" parent="1" source="loader" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="http-label" value="HTTP GET" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=center;verticalAlign=middle;fontSize=16;fontColor=#92452F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="818" y="403" width="132" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="response-label" value="JSON и медиа" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=center;verticalAlign=middle;fontSize=15;fontColor=#92452F;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="435" width="132" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="api-media" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#92452F;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="media">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="api-sqlite" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.8;endArrow=block;endFill=1;strokeColor=#92452F;exitX=1;exitY=0.32;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="sqlite">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1241" y="420" />
+              <mxPoint x="1241" y="191" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="build" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;rounded=1;arcSize=4;fillColor=#F8FAFD;strokeColor=#D2DDE8;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="28" y="601" width="1224" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="build-head" value="Сборка APK" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=21;fontColor=#193451;fontStyle=1;" vertex="1" parent="build">
+          <mxGeometry x="18" y="8" width="200" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="build-body" value="SQLite → &lt;b&gt;export_catalog&lt;/b&gt; → catalog.json&lt;br&gt;Gradle включает каталог и связанные медиа, в том числе модели GLB из Blender." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#193451;text;strokeColor=none;fillColor=none;spacing=0;align=left;verticalAlign=middle;fontSize=17;fontColor=#365268;fontStyle=0;" vertex="1" parent="build">
+          <mxGeometry x="177" y="6" width="1026" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
